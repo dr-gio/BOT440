@@ -8,13 +8,14 @@ Fuera de las 24 h solo se puede escribir con plantilla (send_template, crea o re
 import os, json, re, urllib.request, urllib.error
 
 BASE = 'https://zernio.com/api/v1'
-_CONV = {}  # número → conversationId (vive mientras dure la función)
+_CONV = {}  # número → (conversationId, accountId) (vive mientras dure la función)
 
 
-def registrar(numero, conversation_id):
+def registrar(numero, conversation_id, account_id=None):
+    # account_id = la línea por la que escribió (durante el cambio de número hay dos líneas en Zernio)
     n = re.sub(r'\D', '', str(numero or '').split('@')[0])
     if n and conversation_id:
-        _CONV[n] = conversation_id
+        _CONV[n] = (conversation_id, account_id)
 
 
 class ZernioWAClient:
@@ -28,7 +29,12 @@ class ZernioWAClient:
         return re.sub(r'\D', '', str(to or '').split('@')[0])
 
     def _conv(self, to):
-        return _CONV.get(self._num(to))
+        c = _CONV.get(self._num(to))
+        if not c:
+            return None
+        if c[1]:
+            self.account = c[1]  # se contesta por la misma línea por la que escribió
+        return c[0]
 
     def send_text(self, to, text):
         conv = self._conv(to)
@@ -50,7 +56,7 @@ class ZernioWAClient:
                                                 'templateParams': [str(v) for v in (variables or [])]})
         conv = ((r.get('data') or {}).get('conversationId') or (r.get('data') or {}).get('id')) if isinstance(r, dict) else None
         if conv:
-            registrar(to, conv)
+            registrar(to, conv, self.account)
         return r
 
     def numero_de_lid(self, lid):

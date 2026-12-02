@@ -35,22 +35,23 @@ class handler(BaseHTTPRequestHandler):
                 _VISTOS.add(eid)
             m = e.get('message') or {}
             cuenta = (e.get('account') or {}).get('accountId') or (e.get('account') or {}).get('id')
-            propia = os.environ.get('ZERNIO_WA_ACCOUNT', '')
+            # Líneas del consultorio en Zernio (durante el cambio de número son dos): ZERNIO_WA_ACCOUNTS separadas por coma
+            propias = [x.strip() for x in (os.environ.get('ZERNIO_WA_ACCOUNTS') or os.environ.get('ZERNIO_WA_ACCOUNT', '')).split(',') if x.strip()]
             if e.get('event') != 'message.received' or m.get('platform') != 'whatsapp' or m.get('direction') == 'outgoing' \
-                    or (propia and cuenta and cuenta != propia):
+                    or (propias and cuenta and cuenta not in propias):
                 return self._ok({'ok': True})
-            self._procesar(m)
+            self._procesar(m, cuenta)
             self._ok({'ok': True})
         except Exception as ex:
             print(f'[WEBHOOK-ZERNIO] Error: {ex}', flush=True)
             self._ok({'error': str(ex)})
 
-    def _procesar(self, m):
+    def _procesar(self, m, cuenta=None):
         s = m.get('sender') or {}
         numero = re.sub(r'\D', '', str(s.get('phone') or s.get('id') or ''))
         if not numero:
             return
-        registrar(numero, m.get('conversationId'))
+        registrar(numero, m.get('conversationId'), cuenta)
         text = m.get('text') or ''
         media_url = media_tipo = caption = None
         adj = (m.get('attachments') or [None])[0]
