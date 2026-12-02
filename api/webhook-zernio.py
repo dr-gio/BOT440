@@ -10,7 +10,7 @@ import json, os, sys, hmac, hashlib, re
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from core.brain_cx import BrainCX
 from core.media import store_whapi_media
-from core.zernio_wa import registrar
+from core.zernio_wa import registrar, ZernioWAClient
 
 _TEXTO_MEDIA = {'image': '[IMAGEN]', 'video': '[VIDEO]', 'sticker': '[STICKER]', 'document': '[DOCUMENTO]', 'file': '[DOCUMENTO]', 'audio': '[AUDIO]'}
 _MEDIA_TIPO = {'image': 'image', 'video': 'video', 'sticker': 'image', 'document': 'document', 'file': 'document', 'audio': 'audio'}
@@ -66,7 +66,9 @@ class handler(BaseHTTPRequestHandler):
         name = s.get('name') or ''
         print(f"[WEBHOOK-ZERNIO] sender={numero} name={name!r} text={text[:60]!r} media={'yes' if media_url else 'no'}", flush=True)
         if text:
-            BrainCX().process(numero, name, text, 'cirugia', chat_id=f'{numero}@s.whatsapp.net',
+            b = BrainCX()
+            b.whapi = ZernioWAClient()  # lo que entra por Zernio se contesta por Zernio, aunque WHAPI siga activo en el 318
+            b.process(numero, name, text, 'cirugia', chat_id=f'{numero}@s.whatsapp.net',
                               media_url=media_url, media_tipo=media_tipo if media_url else None,
                               media_caption=caption if media_url else None)
 
