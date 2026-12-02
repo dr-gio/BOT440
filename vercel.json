@@ -8,6 +8,10 @@
   ],
   "routes": [
     {
+      "src": "/webhook-zernio",
+      "dest": "/api/webhook-zernio.py"
+    },
+    {
       "src": "/webhook-wa",
       "dest": "/api/webhook-wa.py"
     },
