@@ -41,8 +41,9 @@ def _enviar(brain, e, tel):
     plantilla = os.environ.get('ZERNIO_PLANTILLA_INICIO', '').strip()
     if not plantilla:
         return {'error': 'fuera de 24 h: falta plantilla aprobada (ZERNIO_PLANTILLA_INICIO)'}
-    nombre = ((e.get('nombre') or '').split() or ['😊'])[0].title()
-    return brain.whapi.send_template(tel, plantilla, os.environ.get('ZERNIO_PLANTILLA_IDIOMA', 'es'), [nombre])
+    # Variables que dejó MedFiles al encolar (nombre, red, procedimiento, asesora); si no hay, solo el nombre
+    variables = e.get('plantilla_vars') or [((e.get('nombre') or '').split() or ['😊'])[0].title()]
+    return brain.whapi.send_template(tel, plantilla, os.environ.get('ZERNIO_PLANTILLA_IDIOMA', 'es'), [str(v) for v in variables])
 
 
 class handler(BaseHTTPRequestHandler):
