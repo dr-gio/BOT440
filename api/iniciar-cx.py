@@ -21,6 +21,26 @@ def _rpc(nombre, cuerpo):
         return json.loads(txt) if txt else None
 
 
+def _enviar(brain, e, tel):
+    """WHAPI: texto libre. Zernio (API oficial): texto libre solo si la persona escribió hace menos de 24 h;
+    si no, plantilla aprobada (ZERNIO_PLANTILLA_INICIO, variable 1 = primer nombre)."""
+    if not hasattr(brain.whapi, 'send_template'):
+        return brain.whapi.send_text(tel, e['texto'])
+    from datetime import datetime, timezone, timedelta
+    from core.zernio_wa import registrar
+    conv = (_rpc('bot_envio_conversacion', {'p_envio': e['id']}) or [None])[0]
+    if conv:
+        registrar(tel, conv.get('conversacion'), conv.get('cuenta'))
+        ult = conv.get('ultimo_entrante')
+        if ult and datetime.fromisoformat(ult.replace('Z', '+00:00')) > datetime.now(timezone.utc) - timedelta(hours=23, minutes=30):
+            return brain.whapi.send_text(tel, e['texto'])
+    plantilla = os.environ.get('ZERNIO_PLANTILLA_INICIO', '').strip()
+    if not plantilla:
+        return {'error': 'fuera de 24 h: falta plantilla aprobada (ZERNIO_PLANTILLA_INICIO)'}
+    nombre = ((e.get('nombre') or '').split() or ['😊'])[0].title()
+    return brain.whapi.send_template(tel, plantilla, os.environ.get('ZERNIO_PLANTILLA_IDIOMA', 'es'), [nombre])
+
+
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         resultado = []
@@ -30,7 +50,7 @@ class handler(BaseHTTPRequestHandler):
             for e in pendientes:
                 tel = re.sub(r'\D', '', e.get('telefono') or '')
                 try:
-                    r = brain.whapi.send_text(tel, e['texto'])
+                    r = _enviar(brain, e, tel)
                     ok = bool(isinstance(r, dict) and r.get('sent'))
                     if ok:
                         # marca_bot: nota interna (ej. <<<NOTIFY>>> de un lead de redes) para que el bot sepa que ya dejó sus datos
