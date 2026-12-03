@@ -36,7 +36,7 @@ def _enviar(brain, e, tel):
             return brain.whapi.send_text(tel, e['texto'])
         if ult:
             # Ya había escrito, pero hace más de 24 h: decisión del Dr. (2-dic) → sin plantilla, la retoma su asesora desde el 318
-            return {'error': 'fuera de 24 h: lo retoma la asesora desde el celular (sin plantilla)'}
+            return {'error': 'fuera de 24 h: lo retoma la coordinadora desde el celular (sin plantilla)'}
     # Nunca le ha escrito al WhatsApp (dejó su número en redes): primer mensaje con la plantilla aprobada
     plantilla = os.environ.get('ZERNIO_PLANTILLA_INICIO', '').strip()
     if not plantilla:

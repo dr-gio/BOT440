@@ -82,7 +82,7 @@ results.append(check(
     "TEST 1 — Botox: da precio",
     f"Respuesta: {msg[:100]}"))
 results.append(check(
-    "asesora" in _convo.lower() or "contactar" in _convo.lower(),
+    "asesora" in _convo.lower() or "coordinadora" in _convo.lower() or "contactar" in _convo.lower(),
     "TEST 1 — Botox: menciona asesora",
     f"Respuesta: {msg[:100]}"))
 results.append(check(
@@ -196,7 +196,7 @@ send_msg("/webhook-cx", sender, "Valoración presencial")
 time.sleep(12)
 msg = get_last_bot_msg(sender, 'cirugia')
 results.append(check(
-    "asesora" in msg.lower() and "horario" not in msg.lower(),
+    ("asesora" in msg.lower() or "coordinadora" in msg.lower()) and "horario" not in msg.lower(),
     "TEST 6 — Valoración Dr. Gio: sin slots + asesora coordina",
     f"Respuesta: {msg[:100]}"))
 clean(sender)
@@ -242,7 +242,7 @@ time.sleep(12)
 msg = get_last_bot_msg(sender, 'cirugia')
 _low = msg.lower()
 results.append(check(
-    ("asesora" in _low or "contactará" in _low or "contactara" in _low) and
+    ("asesora" in _low or "coordinadora" in _low or "contactará" in _low or "contactara" in _low) and
     "horario" not in _low and "disponible" not in _low and
     "mañana" not in _low and "manana" not in _low and
     "tarde" not in _low,

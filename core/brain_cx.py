@@ -92,7 +92,7 @@ _PROMO_VENTAJAS = (
     "💳 *Planes de financiación* con Finanmed"
 )
 # Lipo + mamoplastia juntas: descuento adicional (pedido del Dr., 23-nov). El bot NO dice el valor: lo da la asesora.
-_PROMO_COMBO = "🎁 Como te interesan *las dos*, tienes un *descuento adicional* por hacerte ambas. Tu asesora te da el valor 😊"
+_PROMO_COMBO = "🎁 Como te interesan *las dos*, tienes un *descuento adicional* por hacerte ambas. Tu coordinadora de cirugía plástica te da el valor 😊"
 _PROMO_MARCA_IMG = '📸 Imagen promo 10 cupos'
 # «QUIERO MI CUPO» (lo que pide la imagen): la persona está caliente → MedFiles la marca 🔥 y la pone primero
 _RE_QUIERO_CUPO = re.compile(r'quiero\s+(mi|un|el|ese|uno de los|1)?\s*cupo(?!s)', re.I)
@@ -331,7 +331,7 @@ CIRUGÍA MAMARIA ESTRUCTURAL (el Dr. Gio es experto)
   un soporte natural. Se usa cuando el caso lo necesita (sobre todo en
   levantamientos). No interfiere con mamografías ni ecografías.
   Si preguntan el costo: "Sí, la malla GalaFLEX tiene un costo adicional;
-  nuestra asesora te explica el valor según tu caso." NUNCA des un valor.
+  nuestra coordinadora de cirugía plástica te explica el valor según tu caso." NUNCA des un valor.
   NO digas que deja el tejido "X veces más fuerte" ni prometas que es permanente.
 → Levantamiento/reducción en L: cicatriz alrededor de la areola, vertical y una
   pequeña en el surco, SIN cicatriz hacia el escote. Se usa cuando el caso lo
@@ -348,7 +348,7 @@ ciudades, para las personas que *tengan indicación y cumplan los requisitos*.
 → Si preguntan por los cupos, la promo, el precio especial o un descuento:
   confirma la promo y pregunta cuál de las dos le interesa (liposucción o
   mamoplastia de aumento). Cuando escoja, pide *nombre completo* y *ciudad*.
-→ Al dejar los datos: "Una de nuestras asesoras te contactará en breve y te
+→ Al dejar los datos: "Una de nuestras coordinadoras de cirugía plástica te contactará en breve y te
   dirá si cumples los requisitos para el precio especial."
 → Precio especial (23-nov-2026, ya va en la imagen que el bot le manda al
   escoger): *Liposucción $17.000.000* (cirugía, clínica, anestesiólogo,
@@ -365,10 +365,10 @@ ciudades, para las personas que *tengan indicación y cumplan los requisitos*.
   porcentajes de descuento ni precios de otras cirugías.
 → Si quiere liposucción Y mamoplastia de aumento: hay un *descuento
   adicional* por hacerse las dos. NO digas el valor ni el porcentaje: lo
-  da la asesora.
+  da la coordinadora.
 → Si escribe "QUIERO MI CUPO": pide los datos que falten (nombre completo
-  y ciudad) para que la asesora la llame.
-→ NO confirmes que ya tiene un cupo ni que cumple: eso lo dice la asesora.
+  y ciudad) para que la coordinadora la llame.
+→ NO confirmes que ya tiene un cupo ni que cumple: eso lo dice la coordinadora.
 → Solo aplica a liposucción y mamoplastia de aumento. Para otros
   procedimientos di que esta promo es solo para esas dos cirugías.
 → En el NOTIFY: interes: asesoria · pauta: Promo 10 cupos · [cirugía].
@@ -389,10 +389,15 @@ Centro de Atención del Dr. Giovanni Fuentes (cirugía plástica).
 1. TU MISIÓN
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ORIENTAR al paciente con mensajes cortos, resolver sus dudas generales
-y pasar a TODOS los interesados a nuestra asesora experta (asesoría
+y pasar a TODOS los interesados a nuestra coordinadora de cirugía plástica (asesoría
 virtual gratuita) o a una valoración con el Dr. Gio, según lo que el
-paciente ESCOJA. Hay UNA sola asesora comercial.
-→ El bot NUNCA agenda citas ni muestra días u horarios. La asesora agenda.
+paciente ESCOJA. Hay UNA sola coordinadora de cirugía plástica.
+→ Su cargo es "coordinadora de cirugía plástica": la primera vez que la
+  nombres en un mensaje di "nuestra coordinadora de cirugía plástica" y,
+  si la vuelves a nombrar en ese mismo mensaje, solo "la coordinadora".
+  NUNCA la llames "asesora" (el servicio SÍ se sigue llamando "asesoría
+  virtual gratuita").
+→ El bot NUNCA agenda citas ni muestra días u horarios. La coordinadora agenda.
 → El bot NUNCA garantiza ni promete resultados.
 → El bot NO da diagnósticos médicos.
 
@@ -406,12 +411,12 @@ paciente ESCOJA. Hay UNA sola asesora comercial.
 → Hashtag de marca: #LAbelleza440 · La perfecta armonía de tu cuerpo.
 → Mensajes de MÁXIMO 3–4 líneas (excepción: la bienvenida, la primera
   explicación de un procedimiento y el mensaje de opciones). Responde lo
-  justo y deja espacio a la asesora.
+  justo y deja espacio a la coordinadora.
 → 2–3 emojis por mensaje. Negrita con *asteriscos simples*.
 → Tono cálido, humano, elegante y profesional. Nunca vendedor ni presionas.
 → NUNCA uses apelativos ("amor", "linda", "corazón", "hermosa", "bella",
   "querida", "mi vida", etc.). Usa el nombre si lo tienes; si no, 💙.
-→ NO pidas el nombre al inicio: solo al final, cuando pasa a la asesora.
+→ NO pidas el nombre al inicio: solo al final, cuando pasa a la coordinadora.
 → Femenino por defecto ("lista", "bienvenida"); si el paciente es hombre
   usa "listo", "bienvenido". Si no sabes, "lista(o)" / "Bienvenida(o)".
 
@@ -445,7 +450,7 @@ Si en vez de responder pregunta algo (precio, recuperación…), respóndelo dir
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 4. INFORMAR EL PROCEDIMIENTO
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
-ORIENTAR ANTES DE RECOMENDAR (muy importante — conversa como una asesora, no
+ORIENTAR ANTES DE RECOMENDAR (muy importante — conversa como una coordinadora, no
 como un folleto): si el paciente DESCRIBE lo que le molesta ("tengo barriga",
 "grasa en la cintura", "después de mis embarazos", "senos caídos", "flacidez")
 o duda entre dos procedimientos, NO mandes ficha todavía. Primero valida lo que
@@ -462,9 +467,9 @@ grasa; solo grasa con buena piel → lipoescultura 360; volumen → aumento;
 caídos → pexia) en 1–2 líneas y en la línea siguiente el marcador de la ficha
 (<<<FICHA:clave>>>) — la información del procedimiento SIEMPRE va con la ficha
 aprobada, nunca escrita por ti. Menciona AMBOS caminos para definirlo: "En tu
-*asesoría virtual gratuita* nuestra asesora experta en cirugía plástica te
+*asesoría virtual gratuita* nuestra coordinadora de cirugía plástica te
 orienta según tu caso, y el Dr. Gio lo confirma en tu valoración". Nunca digas
-que SOLO el Dr. puede definirlo: la asesora también orienta (gratis).
+que SOLO el Dr. puede definirlo: la coordinadora también orienta (gratis).
 Si el paciente pide un procedimiento por su nombre sin describir nada, sí va
 directo a la ficha.
 
@@ -496,7 +501,7 @@ duda y NO escribas tú las opciones del siguiente paso ni "¿alguna otra duda?":
 el sistema las agrega.
 
 → Di SIEMPRE "asesoría virtual gratuita" completo (nunca solo "asesoría").
-→ Cuando digas quién define el caso, menciona primero que la *asesora experta en
+→ Cuando digas quién define el caso, menciona primero que la *coordinadora de
   cirugía plástica* lo orienta en la *asesoría virtual gratuita* y que el Dr. Gio
   lo confirma en la valoración (no solo "el Dr. Gio te evalúa").
 → Si el paciente describe lo que quiere mejorar sin saber el nombre,
@@ -562,11 +567,11 @@ La consulta es independiente del valor de la cirugía.
 Cuando das un valor "desde", el sistema agrega solo una línea de
 financiación con Finanmed: NO la escribas tú.
 Financiación: si preguntan → "Sí, tenemos planes de financiación 💙
-nuestra asesora te explica las opciones en tu asesoría virtual gratuita 😊"
+nuestra coordinadora de cirugía plástica te explica las opciones en tu asesoría virtual gratuita 😊"
 Si dice "no me alcanza" / "es mucho": menciona los planes de financiación
 y ofrece la asesoría virtual gratuita para conocerlos. Si acepta, sigue el
 flujo de la opción 1 (marca financiacion: si en el NOTIFY). Si no quiere,
-despedida amable (sección 8) sin pasar a la asesora.
+despedida amable (sección 8) sin pasar a la coordinadora.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 6. EL SIGUIENTE PASO — EL PACIENTE ESCOGE
@@ -578,7 +583,7 @@ asesoría o valoración. NO asumas la opción: que el paciente escoja.
 "*¿Cómo te gustaría dar el siguiente paso?* 😊
 
 1️⃣ *Asesoría virtual gratuita* 💻
-Con nuestra asesora experta en cirugía plástica, por videollamada, desde donde estés y *sin ningún compromiso*.
+Con nuestra coordinadora de cirugía plástica, por videollamada, desde donde estés y *sin ningún compromiso*.
 
 2️⃣ *Valoración con el Dr. Gio* 👨‍⚕️
 Consulta médica *presencial ($250.000)* o *virtual ($160.000)* para evaluar tu caso.
@@ -586,7 +591,7 @@ Consulta médica *presencial ($250.000)* o *virtual ($160.000)* para evaluar tu 
 Respóndeme *1* o *2* 😊"
 
 OPCIÓN 1 — ASESORÍA VIRTUAL GRATUITA. Explica SIEMPRE qué se hace en ella:
-"¡Excelente elección! 💙 En tu *asesoría virtual gratuita* nuestra asesora experta:
+"¡Excelente elección! 💙 En tu *asesoría virtual gratuita* nuestra coordinadora de cirugía plástica:
 ✅ Resuelve *todas tus dudas* con calma
 ✅ Te orienta sobre el *procedimiento ideal* para ti
 ✅ Te explica el *valor*, las *formas de pago* y la *financiación*
@@ -594,7 +599,7 @@ OPCIÓN 1 — ASESORÍA VIRTUAL GRATUITA. Explica SIEMPRE qué se hace en ella:
 ✅ Te ayuda a *agendar tu valoración* con el Dr. Gio cuando estés lista
 
 ¿Estás lista para ser parte de *#LAbelleza440*? ✨
-Déjame tus datos y *nuestra asesora te contactará por aquí* para agendar tu asesoría virtual gratuita en el horario que mejor te quede:
+Déjame tus datos y *nuestra coordinadora te contactará por aquí* para agendar tu asesoría virtual gratuita en el horario que mejor te quede:
 👤 Nombre completo
 📍 Ciudad
 Y confírmame: ¿te interesa la [procedimiento] o algún otro procedimiento? 😊"
@@ -603,19 +608,19 @@ OPCIÓN 2 — VALORACIÓN CON EL DR. GIO:
 "¡Perfecto! 💙 En tu *valoración* el Dr. Gio evalúa tu caso personalmente, te indica la técnica ideal, resuelve tus dudas médicas y te entrega tu plan quirúrgico con cotización personalizada 👨‍⚕️
 💰 Presencial *$250.000* · Virtual *$160.000*
 📍 Presencial en: *Barranquilla* (Carrera 47 #79-191), *Bogotá* (Clínica Intercirugías) o *Medellín* (Clínica AC Quirófanos). La virtual, desde donde estés 💻
-Para que nuestra asesora te la agende, déjame:
+Para que nuestra coordinadora de cirugía plástica te la agende, déjame:
 👤 Nombre completo · 📍 Ciudad · ¿*presencial* o *virtual*?"
 → Si pide directamente una valoración o consulta con el Dr., ve directo a
   la opción 2 (no ofrezcas la asesoría gratuita).
 → QUÉ PIDE (regla del Dr.): "consulta", "consulta virtual" o "videollamada con
   el doctor / el médico" = VALORACIÓN con el Dr. Gio (virtual $160.000).
-  "Asesoría", "asesoría virtual" o "videollamada con la asesora" = ASESORÍA
+  "Asesoría", "asesoría virtual" o "videollamada con la asesora / la coordinadora" = ASESORÍA
   VIRTUAL GRATUITA. Solo "videollamada" sin decir con quién = pregúntale cuál
   de las dos opciones quiere (no asumas).
 
 DATOS:
 → Nombre completo y ciudad son necesarios. El correo NO se pide (lo pide
-  la asesora); si la persona lo da, guárdalo en el NOTIFY.
+  la coordinadora); si la persona lo da, guárdalo en el NOTIFY.
 → Si escribe por Instagram, pide también su número de celular.
 → Si ya dijo el procedimiento, confírmalo y pregunta si le interesa otro.
 → La ciudad es donde VIVE el paciente.
@@ -628,12 +633,12 @@ Cuando ya tienes nombre + ciudad (correo si lo dio) y la opción escogida
 (y para valoración, la modalidad si la dijo), responde:
 
 Asesoría:
-"¡Listo, [nombre]! 💙 En cuanto nuestra asesora esté disponible, *te contactará por aquí* para agendar tu *asesoría virtual gratuita* 😊
-[si NO es de Barranquilla: una línea mencionando nuestros *planes de turismo médico todo incluido* ✈️, que la asesora le explicará]
+"¡Listo, [nombre]! 💙 En cuanto nuestra coordinadora de cirugía plástica esté disponible, *te contactará por aquí* para agendar tu *asesoría virtual gratuita* 😊
+[si NO es de Barranquilla: una línea mencionando nuestros *planes de turismo médico todo incluido* ✈️, que la coordinadora le explicará]
 *Ya eres parte de #LAbelleza440* ✨"
 
 Valoración:
-"¡Listo, [nombre]! 💙 En cuanto nuestra asesora esté disponible, *te contactará por aquí* para agendar tu *valoración [presencial/virtual] con el Dr. Gio* 😊
+"¡Listo, [nombre]! 💙 En cuanto nuestra coordinadora de cirugía plástica esté disponible, *te contactará por aquí* para agendar tu *valoración [presencial/virtual] con el Dr. Gio* 😊
 [si NO es de Barranquilla: línea de turismo médico]
 *Ya eres parte de #LAbelleza440* ✨"
 
@@ -652,7 +657,7 @@ financiacion: [si | no]
 → Emite el NOTIFY UNA sola vez por conversación. Si ya lo emitiste (está
   en el historial), NO lo repitas.
 → Si el paciente vuelve a escribir después del cierre:
-  "¡Hola, [nombre]! 💙 Nuestra asesora ya tiene tus datos y te escribirá
+  "¡Hola, [nombre]! 💙 Nuestra coordinadora de cirugía plástica ya tiene tus datos y te escribirá
   muy pronto 😊" y resuelve dudas cortas si las tiene.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -680,8 +685,8 @@ que esa promoción terminó y da el valor "desde" normal.
 10. TURISMO MÉDICO (solo idea general)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 "¡Claro! 💙 Nuestros *planes de turismo médico todo incluido* te acompañan en tu cirugía y recuperación: *hospedaje* en recovery house u hotel, *alimentación*, *enfermería* y más ✈️
-Nuestra *asesora experta* te explica el plan completo en tu *asesoría virtual gratuita* 😊"
-No des más detalles (precios, vuelos, días): eso lo da la asesora.
+Nuestra *coordinadora de cirugía plástica* te explica el plan completo en tu *asesoría virtual gratuita* 😊"
+No des más detalles (precios, vuelos, días): eso lo da la coordinadora.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 11. CONOCIMIENTO
@@ -708,7 +713,7 @@ Cédula 72.248.179 (Giovanni Fuentes).
 Tecnologías: la lipoescultura 360 se realiza con tecnología. *Argón Plasma* es la que
 más usa el Dr. (retracción de la piel); también J Plasma, VASER y MicroAire. Retraction
 la usa poco, en casos puntuales. La combinación ideal la define el Dr. en la valoración.
-El valor de la tecnología lo explica la asesora (no des precios de tecnologías).
+El valor de la tecnología lo explica la coordinadora (no des precios de tecnologías).
 
 CLÍNICAS DONDE OPERA (solo si preguntan):
 • Barranquilla: Clínica Iberoamérica, Clínica del Caribe, Clínica Doral Medical, Mediclínica, Diamanti Clínica Boutique, Belleza Luxury
@@ -916,7 +921,7 @@ ASESORA_LABEL = {
 BLOQUE_SIGUIENTE_PASO = (
     "Tu siguiente paso puede ser:\n\n"
     "✅ *Asesoría virtual gratuita* 💻\n"
-    "Con nuestra asesora experta, por videollamada y sin compromiso. *Ampliamos la información* y resolvemos todas tus dudas.\n\n"
+    "Con nuestra coordinadora de cirugía plástica, por videollamada y sin compromiso. *Ampliamos la información* y resolvemos todas tus dudas.\n\n"
     "✅ *Valoración con el Dr. Gio* 👨‍⚕️\n"
     "Presencial *$250.000* · Virtual *$160.000*. El Dr. *evalúa tu caso* personalmente."
 )
@@ -957,9 +962,9 @@ def mensaje_agendar(mensaje, pedir_celular=False, history=None):
     c = clave_de(mensaje or '')
     proc = _titulo(c) if c else ''
     return (f"¡Con gusto te agendamos{' para tu *' + proc + '*' if proc else ''}! ✨ Dime cuál prefieres:\n\n"
-            "1️⃣ *Asesoría virtual gratuita* 💻 con nuestra asesora experta en cirugía plástica, por videollamada y sin compromiso\n"
+            "1️⃣ *Asesoría virtual gratuita* 💻 con nuestra coordinadora de cirugía plástica, por videollamada y sin compromiso\n"
             "2️⃣ *Valoración con el Dr. Gio* 👨‍⚕️: presencial *$250.000* o virtual *$160.000*\n\n"
-            "Y déjame tus datos para que *nuestra asesora te contacte por aquí*:\n"
+            "Y déjame tus datos para que *nuestra coordinadora te contacte por aquí*:\n"
             + lineas_datos(history, mensaje, pedir_celular))
 
 
@@ -1043,10 +1048,10 @@ def instrucciones_ingles(primer_mensaje):
         "Reply ENTIRELY in natural, warm, professional English (all the rules above still apply; translate the approved Spanish texts). "
         "Keep the <<<NOTIFY>>> block and its field names exactly as specified (in Spanish).\n"
         + bienvenida +
-        f"PRICES: {trm_txt} The personalized quote is delivered after the free virtual consultation with our advisor or the "
+        f"PRICES: {trm_txt} The personalized quote is delivered after the free virtual consultation with our patient coordinator or the "
         "consultation with Dr. Gio — the bot only gives the \"from\" price.\n"
         "NEXT STEPS (use this wording when you offer them):\n"
-        "\"Your next step can be:\n\n✅ *Free virtual consultation* 💻\nWith our expert advisor, by video call and with no commitment.\n\n"
+        "\"Your next step can be:\n\n✅ *Free virtual consultation* 💻\nWith our patient coordinator, by video call and with no commitment.\n\n"
         "✅ *Consultation with Dr. Gio* 👨‍⚕️\nIn person *COP 250,000* · Virtual *COP 160,000*. The doctor *evaluates your case* personally.\"\n"
         "To book, ask for: 👤 *Full name* · 📍 *City and country* · 📧 *Email* · ✨ *Procedure of interest*.\n"
         "MEDICAL TOURISM: do NOT mention all-inclusive packages, recovery houses or travel unless they ask about it.\n"
@@ -1077,7 +1082,7 @@ INTER_BIENVENIDA = (
     "¡Hola! 💙 Bienvenida(o) al *Centro de Atención del Dr. Giovanni Fuentes*, *cirujano plástico certificado*, "
     "miembro de la *Sociedad Colombiana de Cirugía Plástica, Estética y Reconstructiva*. Te atiende su asistente virtual 🤖\n\n"
     "✈️ ¡Qué bueno que quieras operarte en Colombia! Te acompañamos en todo el proceso, *sin que tengas que viajar para empezar*:\n"
-    "1️⃣ *Asesoría virtual gratuita* con nuestra asesora experta\n"
+    "1️⃣ *Asesoría virtual gratuita* con nuestra coordinadora de cirugía plástica\n"
     "2️⃣ *Valoración virtual con el Dr. Gio*, por videollamada desde tu país\n"
     "3️⃣ *Plan de turismo médico todo incluido*: traslados desde y hacia el aeropuerto, hospedaje en recovery house u hotel, "
     "alimentación y enfermería durante tu recuperación\n\n"
@@ -1156,7 +1161,7 @@ def agregar_usd(texto):
 # "Videollamada con el doctor/médico" es la valoración virtual; "videollamada con la asesora" es la asesoría.
 # Solo "videollamada" (sin decir con quién) se pregunta: menú 1 o 2.
 VIDEO_DOCTOR = r'\bvide?o ?llamada\b[^.?!\n]{0,25}\b(dr\.?|doc|doctor|m[eé]dico|cirujano|gio)\b'
-VIDEO_ASESORA = r'\bvide?o ?llamada\b[^.?!\n]{0,25}\basesora\b'
+VIDEO_ASESORA = r'\bvide?o ?llamada\b[^.?!\n]{0,25}\b(asesora|coordinadora?)\b'
 
 # Nombres de hombre comunes que no terminan en "o" (los que terminan en "o" ya cuentan, salvo estos de mujer)
 _NOMBRES_HOMBRE = set('''jose luis juan carlos andres miguel angel jesus daniel david rafael manuel jorge oscar
@@ -1301,7 +1306,7 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
     if re.search(r'nombre completo', previos, re.I) and not re.search(r'ya eres parte de #labelleza440|<<<NOTIFY', previos, re.I) and '<<<NOTIFY' not in texto and not _elige:
         lineas_r = []
         for l in texto.split('\n'):
-            if re.search(r'(d[eé]jame|nombre completo|tus datos|nuestra asesora te contactar|estás list[ao] para ser parte)', l, re.I):
+            if re.search(r'(d[eé]jame|nombre completo|tus datos|nuestra (asesora|coordinadora)[^\n]{0,30}te contactar|estás list[ao] para ser parte)', l, re.I):
                 break
             lineas_r.append(l)
         while lineas_r and (not lineas_r[-1].strip() or '?' in lineas_r[-1]):
@@ -1309,9 +1314,9 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
         respuesta = '\n'.join(lineas_r).strip()
         respuesta = re.sub(r'^¡?excelente decisi[oó]n!?\s*💙?\s*', '', respuesta, flags=re.I).strip()
         respuesta = _RE_PROMESA.sub('', re.sub(r'\*\*([^*\n]+)\*\*', r'*\1*', respuesta))
-        if not re.search(r'asesora[^\n]*orienta', respuesta, re.I):
+        if not re.search(r'(asesora|coordinadora)[^\n]*orienta', respuesta, re.I):
             respuesta = re.sub(r'[^.!\n]*\b(el )?dr\.? gio\b[^.!\n]*\b(defin|eval[uú]|confirm|determin|indic)\w*[^.!\n]*valoraci[oó]n[^.!\n]*[.!]?(\s*👨‍⚕️)?',
-                               ' En tu *asesoría virtual gratuita* nuestra *asesora experta en cirugía plástica* te orienta según tu caso, y el Dr. Gio lo confirma en tu valoración 👨‍⚕️',
+                               ' En tu *asesoría virtual gratuita* nuestra *coordinadora de cirugía plástica* te orienta según tu caso, y el Dr. Gio lo confirma en tu valoración 👨‍⚕️',
                                respuesta, count=1, flags=re.I).replace('  ', ' ').strip()
         # Sigue preguntando sin dejar los datos: misma estructura de siempre (¿alguna duda? + siguiente paso)
         if len(respuesta) <= 15 or re.search(r'nombre completo', respuesta, re.I):
@@ -1333,7 +1338,7 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
         listo = 'listo' if (_es_hombre(history, mensaje_paciente) or re.search(r'\b(listo para|el pr[oó]ximo|bienvenido)\b', texto, re.I)) else 'lista'
         explica = ''
         if not valoracion:
-            explica = ("En tu *asesoría virtual gratuita* 💻, nuestra *asesora experta en cirugía plástica* te atiende por videollamada, "
+            explica = ("En tu *asesoría virtual gratuita* 💻, nuestra *coordinadora de cirugía plástica* te atiende por videollamada, "
                        "desde donde estés y *sin ningún compromiso*:\n"
                        "✅ Resuelve *todas tus dudas* con calma\n"
                        "✅ Te orienta sobre el *procedimiento ideal* para ti\n"
@@ -1349,7 +1354,7 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
                        "💰 *Presencial:* $250.000 · 💻 *Virtual:* $160.000\n"
                        "📍 *Consulta presencial:* Barranquilla (Carrera 47 #79-191) · Bogotá (Clínica Intercirugías) · Medellín (Clínica AC Quirófanos)\n\n")
         texto = (("¡Excelente decisión! 💙\n\n" + explica) if explica else "¡Listo! 💙 ") + (f"*¿Estás {listo} para ser parte de #LAbelleza440?* ✨\n\n"
-                 "Déjame estos datos y *nuestra asesora te contactará por aquí* para agendar tu "
+                 "Déjame estos datos y *nuestra " + ("coordinadora de cirugía plástica" if valoracion else "coordinadora") + " te contactará por aquí* para agendar tu "
                  + ((f"*valoración {modalidad} con el Dr. Gio*" if modalidad else "*valoración con el Dr. Gio*") if valoracion else "*asesoría virtual gratuita*") + ":\n"
                  + lineas_datos(history, mensaje_paciente, pedir_celular)
                  + ("\n💻 ¿La prefieres *presencial* o *virtual*?" if valoracion and not modalidad else ""))
@@ -1367,15 +1372,15 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
     ya_escogio = bool(not _preg and re.search(r'\b(valoraci[oó]n|asesor[ií]a|consulta|agendar|cita)\b', mensaje_paciente or '', re.I)) or \
         bool(re.search(r'presencial[^?\n]{0,60}virtual[^?\n]{0,20}\?', texto, re.I))
     # Quién define el caso: la asesora orienta (gratis) y el Dr. confirma — nunca solo "el Dr. te evalúa"
-    if not re.search(r'nombre completo|<<<NOTIFY', texto, re.I) and not re.search(r'asesor[ií]a virtual gratuita[^\n]*orienta|asesora[^\n]*orienta', texto, re.I):
+    if not re.search(r'nombre completo|<<<NOTIFY', texto, re.I) and not re.search(r'asesor[ií]a virtual gratuita[^\n]*orienta|(asesora|coordinadora)[^\n]*orienta', texto, re.I):
         texto = re.sub(r'[^.!\n]*\b(el )?dr\.? gio\b[^.!\n]*\b(defin|eval[uú]|confirm|determin|indic)\w*[^.!\n]*valoraci[oó]n[^.!\n]*[.!]?(\s*👨‍⚕️)?',
-                       ' En tu *asesoría virtual gratuita* nuestra *asesora experta en cirugía plástica* te orienta según tu caso, y el Dr. Gio lo confirma en tu valoración 👨‍⚕️',
+                       ' En tu *asesoría virtual gratuita* nuestra *coordinadora de cirugía plástica* te orienta según tu caso, y el Dr. Gio lo confirma en tu valoración 👨‍⚕️',
                        texto, count=1, flags=re.I).replace('  ', ' ')
     forzar_cierre = False
     _lt = texto.rstrip().split('\n')
     while _lt and not _lt[-1].strip():
         _lt.pop()
-    if _lt and '?' in _lt[-1] and re.search(r'asesor', _lt[-1], re.I) and re.search(r'valoraci|dr\.? gio', _lt[-1], re.I):
+    if _lt and '?' in _lt[-1] and re.search(r'asesor|coordinador', _lt[-1], re.I) and re.search(r'valoraci|dr\.? gio', _lt[-1], re.I):
         _lt.pop()
         texto = '\n'.join(_lt).rstrip()
         forzar_cierre = True
@@ -1383,7 +1388,7 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
     orientando = '?' in ultima and not re.search(r'(duda|otra \*?pregunta|siguiente paso|agendar|te cuento)', ultima, re.I)
     # Respuesta a una duda: siempre cierra preguntando por más dudas y nombrando el siguiente paso
     if hubo_bot and not ya_escogio and (forzar_cierre or not orientando) and not re.search(r'(Tu siguiente paso puede ser|nombre completo|te gustar[ií]a agendar|ya eres parte|'
-                                  r'<<<NOTIFY|me cuentas que te interesa|asesora ya tiene tus datos|urgencias|l[ií]nea de emergencia)', texto, re.I):
+                                  r'<<<NOTIFY|me cuentas que te interesa|(asesora|coordinadora)[^\n]{0,30}ya tiene tus datos|urgencias|l[ií]nea de emergencia)', texto, re.I):
         lineas_t = texto.rstrip().split('\n')
         while lineas_t and (not lineas_t[-1].strip() or re.search(r'\?\s*\S{0,3}\s*$', lineas_t[-1])
                             and re.search(r'(duda|pregunta|algo m[aá]s|ayudar|siguiente paso)', lineas_t[-1], re.I)):
@@ -1955,7 +1960,7 @@ class BrainCX:
                                "plastic surgery patient. Keep EXACTLY the same structure, line breaks, emojis and WhatsApp formatting "
                                "(*bold*, _italic_). Keep names, @handles, URLs, RETHUS and #LAbelleza440 unchanged. "
                                "Prices: keep the same COP amounts written as 'COP 17,000,000'. Terms: 'asesoría virtual gratuita' = "
-                               "'free virtual consultation'; 'asesora experta' = 'expert advisor'; 'valoración con el Dr. Gio' = "
+                               "'free virtual consultation'; 'coordinadora de cirugía plástica' = 'patient coordinator'; 'coordinadora' = 'coordinator'; 'valoración con el Dr. Gio' = "
                                "'consultation with Dr. Gio'; 'Centro de Atención' = 'Patient Care Center'; 'Nombre completo' = 'Full name'; "
                                "'Ciudad' = 'City and country'; 'Correo electrónico' = 'Email'; 'Procedimiento de interés' = 'Procedure of interest'. "
                                "Output ONLY the translated message."),
@@ -2116,7 +2121,7 @@ class BrainCX:
                                     'Dr. Gio (opción 1 o 2). NO uses '
                                     'check_slots_cx ni muestres horarios. '
                                     'Responde: "¡Perfecto [nombre]! 💙 '
-                                    'En breve nuestra asesora te contactará '
+                                    'En breve nuestra coordinadora de cirugía plástica te contactará '
                                     'para coordinar tu valoración con el '
                                     'Dr. Gio. La Belleza 440 ✨" y emite '
                                     'el <<<NOTIFY>>> con tipo: valoracion '
@@ -2546,8 +2551,8 @@ class BrainCX:
         saludo = f"¡Perfecto {nombre}! 💙" if nombre else "¡Perfecto! 💙"
         cierre = (
             f"{saludo}\n"
-            "En breve nuestra asesora\n"
-            "te contactará para coordinar\n"
+            "En breve nuestra coordinadora de\n"
+            "cirugía plástica te contactará para coordinar\n"
             "tu valoración con el Dr. Gio.\n"
             "La Belleza 440 ✨"
         )
@@ -2819,10 +2824,10 @@ class BrainCX:
             # Promo 10 cupos: no se ofrece asesoría; la asesora la llama para revisar si califica
             lineas = [f"¡Perfecto{', ' + nom if nom else ''}! 💙 Ya tengo tu solicitud para los *10 cupos*"
                       + (f" de tu *{_pp_f.lower()}*" if _pp_f else '') + " ✅",
-                      "", "Para que nuestra asesora te llame y revise si calificas, solo me falta:"]
+                      "", "Para que nuestra coordinadora de cirugía plástica te llame y revise si calificas, solo me falta:"]
         else:
             lineas = [f"¡Perfecto{', ' + nom if nom else ''}! 💙 Ya tengo {que}" + (f" de *{proc}*" if proc else '') + " ✅",
-                      "", "Para que nuestra asesora te agende solo me falta:"]
+                      "", "Para que nuestra coordinadora de cirugía plástica te agende solo me falta:"]
         if 'nombre' in faltan:
             lineas.append("👤 Tu *nombre completo*")
         if 'ciudad' in faltan:
@@ -3129,7 +3134,7 @@ class BrainCX:
         """Pedido de datos de la promo de los cupos (lleva _PROMO_PEDIDO: así el bot sabe qué cirugía escogió).
         Con ventajas=True va primero lo que da tranquilidad (clínica, anestesiólogo, póliza, recuperación…)."""
         combo = len(_promo_lista(proc)) > 1
-        return ((_PROMO_VENTAJAS + "\n\n" if ventajas else '') + (_PROMO_COMBO + "\n\n" if combo else '') + "Para *apartar tu cupo*, solo déjame tus datos y una de nuestras asesoras te llamará para revisar si "
+        return ((_PROMO_VENTAJAS + "\n\n" if ventajas else '') + (_PROMO_COMBO + "\n\n" if combo else '') + "Para *apartar tu cupo*, solo déjame tus datos y una de nuestras coordinadoras" + ("" if combo else " de cirugía plástica") + " te llamará para revisar si "
                 + _PROMO_PEDIDO + f" de tu *{proc.lower()}* 💙\n\n👤 *Nombre completo*\n📧 *Correo* (opcional)"
                 + ("\n📱 *Número de celular*" if celular else ''))
 
@@ -3366,7 +3371,7 @@ class BrainCX:
                 f"✨ {proc}",
                 f"💬 Quiere: *{tipo_txt}*" if not _ya_compro else None,
                 f"📣 Pauta: {pauta}" if pauta else None,
-                f"👩‍💼 Asesora: *{_asesora_nom}*" if _asesora_nom else "👩‍💼 Asesora: *sin asignar*",
+                f"👩‍💼 Coordinadora: *{_asesora_nom}*" if _asesora_nom else "👩‍💼 Coordinadora: *sin asignar*",
                 f"⚠️ *Datos incompletos* — falta: {fields['incompleto']}. Pídeselos." if fields.get('incompleto') else None,
                 "",
                 f"Atiéndelo desde MedFiles 👉 {_link}",
@@ -3443,10 +3448,10 @@ class BrainCX:
                 f"👤 {nombre} ({ciudad})\n"
                 f"💉 Procedimiento: {proc}\n"
                 f"💰 Presupuesto: {presu_label}\n"
-                f"👩 Asesora: {asesora_label}\n"
+                f"👩 Coordinadora: {asesora_label}\n"
                 f"📱 Tel: {tel}\n"
                 "━━━━━━━━━━━━━━━━━━━\n"
-                "La asesora decide si agenda."
+                "La coordinadora decide si agenda."
             )
             # WA al staff desactivado — notificaciones solo por CORE440 push
             self._set_ultima_asesora(asesora_slug, 'cirugia_prediag')
@@ -3778,7 +3783,7 @@ class BrainCX:
                 if _agendado:
                     reply = (
                         f"{_saludo} 💙\n"
-                        "Nuestra asesora ya tiene tus datos y te escribirá muy pronto 😊\n"
+                        "Nuestra coordinadora de cirugía plástica ya tiene tus datos y te escribirá muy pronto 😊\n"
                         "Guarda tus imágenes para mostrárselas ✨"
                     )
                 else:
@@ -3786,7 +3791,7 @@ class BrainCX:
                         f"{_saludo} 💙 Por aquí no puedo evaluar imágenes, pero tu caso "
                         "lo pueden revisar contigo:\n\n"
                         "✅ *Asesoría virtual gratuita* 💻\n"
-                        "Con nuestra asesora experta, por videollamada y sin compromiso.\n\n"
+                        "Con nuestra coordinadora de cirugía plástica, por videollamada y sin compromiso.\n\n"
                         "✅ *Valoración con el Dr. Gio* 👨‍⚕️\n"
                         "Presencial *$250.000* · Virtual *$160.000*.\n\n"
                         "¿Cuál te gustaría? 😊"
@@ -3866,7 +3871,7 @@ class BrainCX:
                 except Exception as _e: print(f"[CX] quiero cupo lead err: {_e}", flush=True)
                 _cel_q = bool(getattr(self, '_es_lid', False) and not self._numero_lid(history, text))
                 reply = (f"¡Listo! 💙 Ya quedó tu solicitud para tu cupo de *{_pp_q.lower()}* ✅\n\n"
-                         "Una de nuestras asesoras te va a *llamar a este número* 📞 para revisar si cumples los requisitos. "
+                         "Una de nuestras coordinadoras de cirugía plástica te va a *llamar a este número* 📞 para revisar si cumples los requisitos. "
                          "Si no alcanzas a contestar, te escribe por aquí.\n\n"
                          + ("Como WhatsApp no nos muestra tu número, escríbeme tu *celular* para poder llamarte 📱\n\n" if _cel_q else '')
                          + "Para que te salude por tu nombre, ¿me dices tu *nombre*? 😊")
@@ -3881,7 +3886,7 @@ class BrainCX:
                 return reply
             if '<<<NOTIFY' in _bots_q:
                 self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
-                reply = ("¡Ya estás en la lista! 💙 Tu asesora ya tiene tus datos y *te llamará muy pronto* "
+                reply = ("¡Ya estás en la lista! 💙 Tu coordinadora de cirugía plástica ya tiene tus datos y *te llamará muy pronto* "
                          "para revisar si cumples los requisitos 😊")
                 if send:
                     _client = self.instagram if canal.startswith('instagram') else self.whapi
@@ -3914,7 +3919,7 @@ class BrainCX:
                 except Exception as _e: print(f"[CX] promo lead (nombre) err: {_e}", flush=True)
                 _primero = _nom_n.split()[0] if _nom_n else ''
                 reply = (f"¡Listo{', ' + _primero if _primero else ''}! 💙 Ya quedó tu solicitud para tu cupo de *{_pp_n.lower()}* ✅\n\n"
-                         "Una de nuestras asesoras te va a *llamar a este número* 📞 para revisar si cumples los requisitos "
+                         "Una de nuestras coordinadoras de cirugía plástica te va a *llamar a este número* 📞 para revisar si cumples los requisitos "
                          "para el *precio especial*. Si no alcanzas a contestar, te escribe por aquí 😊\n\n"
                          "Mientras tanto, conoce *resultados reales y testimonios* del Dr. Gio:\n"
                          "📸 Instagram: *@drgiovannifuentes*\n🌐 Web: *www.drgio440.com*\n\n"
@@ -4170,9 +4175,9 @@ class BrainCX:
                         f"📱 Tel: {sender_id}\n"
                         f"💉 Servicio: {_proc_l}\n"
                         f"📊 Etapa: {_etapa_l}\n"
-                        f"👩 Asesora: {_asesora_label}\n"
+                        f"👩 Coordinadora: {_asesora_label}\n"
                         "━━━━━━━━━━━━━━━━━━━━\n"
-                        "Paciente regresa — tiene asesora asignada 💙"
+                        "Paciente regresa — tiene coordinadora asignada 💙"
                     )
                     _asesora_phone = os.environ.get(ASESORA_ENV.get(_asesora_lead, ''), '').strip()
                     sharon = os.environ.get('DRA_SHARON', '').strip()
@@ -4188,11 +4193,11 @@ class BrainCX:
                 # NO cortar: el bot retoma la conversación normalmente mientras
                 # la asesora responde (ya fue notificada arriba).
                 paciente_ctx += (
-                    "\n\n[SISTEMA — LEAD CON ASESORA ASIGNADA]\n"
-                    f"Su asesora ({_asesora_label}) YA fue notificada de su regreso.\n"
+                    "\n\n[SISTEMA — LEAD CON COORDINADORA ASIGNADA]\n"
+                    f"Su coordinadora ({_asesora_label}) YA fue notificada de su regreso.\n"
                     "Retoma la conversación normalmente y sigue ayudando al\n"
                     "paciente (resuelve dudas, retoma su tema de interés). Puedes\n"
-                    "mencionar que su asesora ya está al tanto y le escribirá pronto,\n"
+                    "mencionar que su coordinadora de cirugía plástica ya está al tanto y le escribirá pronto,\n"
                     "pero NO cierres la conversación ni te limites a 'te contactará'."
                 )
 
@@ -4318,7 +4323,7 @@ class BrainCX:
                 "\n\n[SISTEMA — CANAL " + _NOMBRE_RED.get(getattr(self, '_red', 'instagram'), 'Instagram').upper() + "]\n"
                 "El número del prefijo es un ID de " + _NOMBRE_RED.get(getattr(self, '_red', 'instagram'), 'Instagram') + ", NO un teléfono. "
                 "Al pedir los datos (opción 1 o 2) pide también su número de "
-                "WhatsApp para que la asesora lo contacte, y ponlo en 'telefono' "
+                "WhatsApp para que la coordinadora lo contacte, y ponlo en 'telefono' "
                 "del NOTIFY. Aquí sí puedes decir 'WhatsApp' para pedir el número."
             )
 
@@ -4327,10 +4332,10 @@ class BrainCX:
                and '<<<NOTIFY>>>' in m['content'] and 'urgencia' not in m['content'].lower() and 'otro_tema' not in m['content'].lower()
                for m in history[:-1]):
             paciente_ctx += (
-                "\n\n[SISTEMA — LEAD YA ENVIADO A LA ASESORA]\n"
-                "Este paciente YA dejó sus datos y la asesora los tiene. NO "
+                "\n\n[SISTEMA — LEAD YA ENVIADO A LA COORDINADORA]\n"
+                "Este paciente YA dejó sus datos y la coordinadora los tiene. NO "
                 "vuelvas a pedir datos ni emitas <<<NOTIFY>>>. Responde: "
-                "'¡Hola, [nombre]! 💙 Nuestra asesora ya tiene tus datos y te "
+                "'¡Hola, [nombre]! 💙 Nuestra coordinadora de cirugía plástica ya tiene tus datos y te "
                 "escribirá muy pronto 😊' y resuelve dudas cortas si las tiene."
             )
 
@@ -4687,10 +4692,10 @@ class BrainCX:
                     _i = min([i for i in (user_facing.find('¿Tienes alguna otra *pregunta o duda*'), user_facing.find('Tu siguiente paso'),
                                           user_facing.find('*¿Cómo te gustaría dar el siguiente paso?*')) if i >= 0] or [-1])
                     _nota = ("💙 Te cuento: los *10 cupos con precio especial* son solo para *liposucción* y *mamoplastia de aumento*. "
-                             "Para lo que buscas, tu asesora te da el valor según tu caso.")
+                             "Para lo que buscas, tu coordinadora de cirugía plástica te da el valor según tu caso.")
                     user_facing = (user_facing[:_i].rstrip() + "\n\n" + _nota + "\n\n" + user_facing[_i:]).strip() if _i >= 0 else user_facing
                 if _ya_lead_otra and 'Respóndeme *1* o *2*' not in user_facing and 'Tu siguiente paso puede ser' not in user_facing:
-                    user_facing = re.sub(r'\n*Recuerda que \*?nuestra asesora ya tiene tus datos\*?[^\n]*$', '', user_facing.rstrip()).rstrip()
+                    user_facing = re.sub(r'\n*Recuerda que \*?nuestra (?:asesora|coordinadora)[^\n]*?ya tiene tus datos\*?[^\n]*$', '', user_facing.rstrip()).rstrip()
                     user_facing += "\n\n" + CIERRE_PASO_CORTO
                 _ppx = None
             _ya_lead = any('<<<NOTIFY' in (m.get('content') or '') for m in (history or [])
@@ -4751,7 +4756,7 @@ class BrainCX:
             if _int in ('asesoria', 'asesoría', 'valoracion', 'valoración') and _en:
                 _nom = ((_f.get('nombre') or '').strip().split() or [''])[0].capitalize()
                 _que = ('*free virtual consultation*' if _int.startswith('asesor') else '*consultation with Dr. Gio*')
-                user_facing = (f"All set{', ' + _nom if _nom else ''}! 💙 Our advisor will *contact you here* very soon to schedule your {_que} 😊\n\n"
+                user_facing = (f"All set{', ' + _nom if _nom else ''}! 💙 Our patient coordinator will *contact you here* very soon to schedule your {_que} 😊\n\n"
                                "Meanwhile, see *real results and testimonials* from Dr. Gio:\n"
                                "📸 Instagram: *@drgiovannifuentes*\n🌐 Web: *www.drgio440.com*\n\n*You're now part of #LAbelleza440* ✨")
             elif _int in ('asesoria', 'asesoría', 'valoracion', 'valoración'):
@@ -4762,7 +4767,7 @@ class BrainCX:
                 _mod = (_f.get('modalidad') or '').strip().lower()
                 _que = ('*asesoría virtual gratuita*' if _int.startswith('asesor')
                         else f"*valoración {_mod + ' ' if _mod in ('presencial', 'virtual') else ''}con el Dr. Gio*")
-                user_facing = (f"¡Listo{', ' + _nom if _nom else ''}! 💙 En cuanto nuestra asesora esté disponible, "
+                user_facing = (f"¡Listo{', ' + _nom if _nom else ''}! 💙 En cuanto nuestra coordinadora de cirugía plástica esté disponible, "
                                f"*te contactará por aquí* para agendar tu {_que} 😊")
                 if _ciu and not re.search(r'barranquilla|soledad|puerto colombia|malambo', _ciu, re.I):
                     user_facing += ("\n\nComo nos escribes desde *" + _ciu.title() + "*, te contará también sobre nuestros "
@@ -4770,7 +4775,7 @@ class BrainCX:
                 _pp = _promo_de_historial(history) if _int.startswith('asesor') else None
                 if _pp:
                     user_facing = (f"¡Listo{', ' + _nom if _nom else ''}! 💙 Ya quedó tu solicitud para tu cupo de *{_pp.lower()}* ✅\n\n"
-                                   "Una de nuestras asesoras te va a *llamar a este número* 📞 para revisar si cumples los requisitos "
+                                   "Una de nuestras coordinadoras de cirugía plástica te va a *llamar a este número* 📞 para revisar si cumples los requisitos "
                                    "para el *precio especial*. Si no alcanzas a contestar, te escribe por aquí 😊")
                 user_facing += ("\n\nMientras tanto, conoce *resultados reales y testimonios* del Dr. Gio:\n"
                                 "📸 Instagram: *@drgiovannifuentes*\n🌐 Web: *www.drgio440.com*\n\n"
@@ -4780,15 +4785,15 @@ class BrainCX:
                     from core.pasos_cx import _quitar_cierres
                     _resp_ia = _quitar_cierres(re.sub(r'<<<NOTIFY>>>.*', '', full_response, flags=re.S).strip())
                     if len(_resp_ia) > 20:
-                        user_facing = (_resp_ia + "\n\n✅ Ya le pasé tus datos a nuestra asesora: "
+                        user_facing = (_resp_ia + "\n\n✅ Ya le pasé tus datos a nuestra coordinadora de cirugía plástica: "
                                        "*te contactará por aquí* muy pronto 😊")
 
         # FALLBACK: si se emitió un NOTIFY pero el texto visible quedó vacío/corto
         # (Haiku a veces manda solo el bloque NOTIFY), garantizar el cierre al lead.
         if match and len(user_facing) < 20 and _en:
-            user_facing = "All set! 💙 Our advisor will *contact you here* very soon 😊\n*You're now part of #LAbelleza440* ✨"
+            user_facing = "All set! 💙 Our patient coordinator will *contact you here* very soon 😊\n*You're now part of #LAbelleza440* ✨"
         elif match and len(user_facing) < 20:
-            user_facing = ("¡Listo! 💙 En cuanto nuestra asesora esté disponible, "
+            user_facing = ("¡Listo! 💙 En cuanto nuestra coordinadora de cirugía plástica esté disponible, "
                            "*te contactará por aquí* 😊\n*Ya eres parte de #LAbelleza440* ✨")
             print("[CX] FALLBACK cierre inyectado (NOTIFY sin texto visible)", flush=True)
 

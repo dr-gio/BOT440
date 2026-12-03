@@ -93,8 +93,8 @@ def reglas_generales(r):
     if re.search(r'\*\*', r): fallas.append('negrita doble **')
     if re.search(r'^\s*[-—_]{3,}\s*$', r, re.M): fallas.append('separador ---')
     if r.count('Bienvenida(o) al *Centro de Atención') > 1: fallas.append('bienvenida repetida')
-    if re.search(r'el dr\.? gio (te )?(define|eval[uú]a)[^.\n]*valoraci', r, re.I) and not re.search(r'asesora[^\n]*orienta', r, re.I):
-        fallas.append('dice que solo el Dr. define (sin la asesora)')
+    if re.search(r'el dr\.? gio (te )?(define|eval[uú]a)[^.\n]*valoraci', r, re.I) and not re.search(r'(asesora|coordinadora)[^\n]*orienta', r, re.I):
+        fallas.append('dice que solo el Dr. define (sin la coordinadora)')
     if CIERRE in r and '?' in r.split('¿Tienes alguna')[0].rstrip().split('\n')[-1]:
         fallas.append('pregunta propia de la IA antes del cierre')
     return fallas
@@ -200,7 +200,7 @@ ESCENARIOS = {
     'que_es_asesoria': [
         ('Hola', []),
         ('Quiero una lipo', [con_ficha()]),
-        ('Que es la asesoria virtual gratuita?', [tiene('asesora')]),
+        ('Que es la asesoria virtual gratuita?', [tiene('coordinadora de cirugía plástica')]),
     ],
     'turismo_y_datos_del_dr': [
         ('Hola', []),
@@ -348,7 +348,7 @@ ESCENARIOS = {
         ('¡Hola! informacion sobre cirugia de senos', []),
         ('2', [tiene('en L'), no_tiene('GalaFLEX')]),
         ('usan malla?', [tiene('GalaFLEX', 'reabsorbible')]),
-        ('la malla tiene costo adicional?', [tiene('costo adicional', 'asesora'), no_tiene('veces más fuerte')]),
+        ('la malla tiene costo adicional?', [tiene('costo adicional', 'coordinadora'), no_tiene('veces más fuerte')]),
     ],
     'pauta_senos_aumento_directo': [
         ('¡Hola! informacion sobre cirugia de senos, quiero aumentar', [tiene('experto en cirugía mamaria', 'tamaño justo'), no_tiene('Escribe el número')]),
@@ -388,7 +388,7 @@ ESCENARIOS = {
         ('Quiero lipo 360', [con_ficha(), tiene('Argón Plasma', 'VASER', 'MicroAire'), con_cierre()]),
         ('Que tecnologia usan?', [tiene('Argón Plasma'), no_tiene('Retraction'), con_cierre()]),
         ('Y que es el vaser?', [tiene('ultrasonido'), no_tiene('MicroAire'), con_cierre()]),
-        ('cuanto vale el argon plasma?', [tiene('asesora'), no_tiene('7.000.000', '9.000.000'), con_cierre()]),
+        ('cuanto vale el argon plasma?', [tiene('coordinadora'), no_tiene('7.000.000', '9.000.000'), con_cierre()]),
     ],
     'regreso_y_reclamo': [
         ('Hola', []),
@@ -452,7 +452,7 @@ ESCENARIOS = {
         ('En la ciudad de Barranquilla.',
          [tiene('nombre completo'), ('todavía sin lead (falta el nombre)', lambda r: not any(l.get('interes') for l in LEADS))]),
         ('Carlos Pérez',
-         [tiene('asesora'), ('lead creado con nombre y ciudad', lambda r: any(l.get('interes') == 'valoracion' and l.get('ciudad') == 'Barranquilla'
+         [tiene('coordinadora'), ('lead creado con nombre y ciudad', lambda r: any(l.get('interes') == 'valoracion' and l.get('ciudad') == 'Barranquilla'
                                                                           and 'carlos' in (l.get('nombre') or '').lower() for l in LEADS))]),
     ],
     # Pidió la asesoría, dio solo el nombre y se fue: a los 30 min el cron crea el lead marcado "datos incompletos"
@@ -495,10 +495,10 @@ ESCENARIOS = {
     'despues_del_lead': [
         ('¡Hola! Vengo de la página del Dr. Gio y quiero agendar una *asesoría virtual gratuita*.', [pide_datos()]),
         ('Jose Ruiz\nOrlando Florida\nJoseruizal29@gmail.com\nGinecomastia', [tiene('Listo, Jose')]),
-        ('Gracias', [tiene('Con gusto, Jose', 'asesora'), sin_cierre(), no_tiene('Nombre completo', 'pregunta o duda')]),
+        ('Gracias', [tiene('Con gusto, Jose', 'coordinadora'), sin_cierre(), no_tiene('Nombre completo', 'pregunta o duda')]),
         ('Asesoría virtual gratuita', [tiene('Ya tengo tus datos'), sin_cierre(), no_tiene('Nombre completo')]),
         ('¿Cuánto dura la recuperación?', [tiene('ya tiene tus datos'), sin_cierre(), no_tiene('Nombre completo')]),
-        ('Mejor quiero la valoración presencial con el doctor', [tiene('Le aviso a nuestra asesora', 'valoración presencial'), no_tiene('Nombre completo'),
+        ('Mejor quiero la valoración presencial con el doctor', [tiene('Le aviso a nuestra coordinadora', 'valoración presencial'), no_tiene('Nombre completo'),
          ('nota de cambio al lead', lambda r: any(l.get('accion') == 'completar' and l.get('interes') == 'valoracion' and l.get('modalidad') == 'presencial' for l in LEADS))]),
     ],
     # Lead de Instagram: MedFiles le escribió por WhatsApp ("Recibimos tus datos…"); al responder, nada de bienvenida ni opciones

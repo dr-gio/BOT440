@@ -34,7 +34,7 @@ ORIENTAR = {
 
 TURISMO = ("¡Claro! 💙 Nuestros *planes de turismo médico todo incluido* te acompañan en tu cirugía y recuperación: "
            "*hospedaje* en recovery house u hotel, *alimentación*, *enfermería* y más ✈️\n\n"
-           "Nuestra *asesora experta* te explica el plan completo en tu *asesoría virtual gratuita* 😊")
+           "Nuestra *coordinadora de cirugía plástica* te explica el plan completo en tu *asesoría virtual gratuita* 😊")
 
 # Respuestas cortas por tema (si pregunta la marca, solo la marca; si pregunta la técnica, solo la técnica)
 SENOS_TEMAS = {
@@ -54,7 +54,7 @@ SENOS_TEMAS = {
     'vaser': "🔬 *VASER* usa *ultrasonido* para *emulsionar la grasa* y retirarla con menos trauma, ayudando a *definir* la silueta.",
     'microaire': "🔬 *MicroAire* es una cánula con *vibración* que permite retirar la grasa de forma más *uniforme* y precisa.",
     'retraction': "🔬 *Retraction* es un láser que estimula la *retracción de la piel*; el Dr. lo usa en *casos puntuales*.",
-    'tecno_precio': "💰 El valor de la tecnología depende de tu caso; nuestra *asesora experta* te lo explica en tu *asesoría virtual gratuita*.",
+    'tecno_precio': "💰 El valor de la tecnología depende de tu caso; nuestra *coordinadora de cirugía plástica* te lo explica en tu *asesoría virtual gratuita*.",
     'asia': ("🩺 Algunas pacientes consultan por síntomas que relacionan con sus implantes, como *cansancio*, *dolores articulares* "
              "o *molestias generales*; es lo que se conoce como *síndrome de ASIA* o enfermedad del implante mamario. "
              "El Dr. Gio evalúa tu caso y si está indicado *retirarlos (explantación)*."),
@@ -82,7 +82,7 @@ VERIFICAR = ("¡Sí! 💙 El *Dr. Giovanni Fuentes* es *Cirujano Plástico, Est�
              "En *Tipo de identificación* elige *Cédula de Ciudadanía*, escribe *72248179*, completa el código de la imagen "
              "y toca *Consultar*: aparece como especialista en *Cirugía Plástica* (RETHUS CMC2017-222322).")
 
-RECORDAR_DATOS = ("Cuando quieras, déjame tus datos para que *nuestra asesora te contacte* 😊\n"
+RECORDAR_DATOS = ("Cuando quieras, déjame tus datos para que *nuestra coordinadora de cirugía plástica te contacte* 😊\n"
                   "👤 *Nombre completo* · 📍 *Ciudad* · ✨ *Procedimiento de interés*")
 
 # Fotos de resultados (4-nov): se mandan cuando las pide; con la ficha se ofrecen en una línea
@@ -117,16 +117,16 @@ def sin_fotos(texto, marcador):
     antes, _, despues = texto.partition(marcador)
     m = re.search(r'en \*([^*]+)\*', antes)
     proc = m.group(1) if m else 'ese procedimiento'
-    return (f"¡Claro! 💙 Por aquí no tengo fotos de *{proc}*, pero en tu *asesoría virtual gratuita* 💻 nuestra asesora "
+    return (f"¡Claro! 💙 Por aquí no tengo fotos de *{proc}*, pero en tu *asesoría virtual gratuita* 💻 nuestra coordinadora de cirugía plástica "
             f"te muestra *casos reales*, y también puedes ver resultados en Instagram *@drgiovannifuentes* 📸"
             + despues.replace('<<<PARTE>>>', ''))
 
-DISCULPA_CONTACTO = ("¡Mil disculpas por la espera! 🙏💙 Nuestras asesoras han tenido mucha demanda estos días.\n\n"
-                     "Ya le avisé nuevamente a tu asesora para que te contacte *lo antes posible* por aquí 📲\n\n"
+DISCULPA_CONTACTO = ("¡Mil disculpas por la espera! 🙏💙 Nuestras coordinadoras de cirugía plástica han tenido mucha demanda estos días.\n\n"
+                     "Ya le avisé nuevamente a tu coordinadora para que te contacte *lo antes posible* por aquí 📲\n\n"
                      "Mientras tanto, si tienes alguna pregunta, con gusto te ayudo 😊")
-FALTAN_DATOS_CONTACTO = ("¡Disculpa la espera! 🙏💙 Para que nuestra asesora pueda contactarte, aún me faltan tus datos:")
+FALTAN_DATOS_CONTACTO = ("¡Disculpa la espera! 🙏💙 Para que nuestra coordinadora de cirugía plástica pueda contactarte, aún me faltan tus datos:")
 
-FRASE_ASESORA = ("En tu *asesoría virtual gratuita* nuestra *asesora experta en cirugía plástica* te orienta "
+FRASE_ASESORA = ("En tu *asesoría virtual gratuita* nuestra *coordinadora de cirugía plástica* te orienta "
                  "según tu caso, y el Dr. Gio lo confirma en tu valoración 👨‍⚕️")
 
 # Procedimiento → clave de ficha (lo más específico primero)
@@ -221,7 +221,7 @@ RE_AGENDAR = re.compile(r'\b(agendar(me)?|ag[eé]nd(a|e)me|separar|apartar|reser
 # Ya dejó sus datos (lead creado): agradecimientos y vuelta a escoger no reciben otra vez las opciones ni el pedido de datos
 RE_GRACIAS = re.compile(r'^\s*(muchas\s+|mil\s+)?(gracias|grax|ok|okey|okay|oki|listo|perfecto|dale|vale|bueno|bien|genial|excelente|s[uú]per|'
                         r'de acuerdo|entendido|entiendo|quedo atent[oa]|quedo pendiente|esperar[eé]|espero|claro)\b[^?]{0,40}$|^\s*[👍🙏❤️💙😊🙌👌✨]+\s*$', re.I)
-CIERRE_POST = "Recuerda que *nuestra asesora ya tiene tus datos* y te escribirá muy pronto por aquí 😊"
+CIERRE_POST = "Recuerda que *nuestra coordinadora de cirugía plástica ya tiene tus datos* y te escribirá muy pronto por aquí 😊"
 
 
 def _datos_lead(history):
@@ -240,7 +240,7 @@ def eleccion_post(m, actual=''):
     """Qué escoge al volver a responder después de dejar sus datos → (interes, modalidad)."""
     m = m or ''
     doctor = re.search(r'valoraci|consulta|doctor|\bdr\b|m[eé]dico|presencial', m, re.I)
-    if re.search(r'asesor', m, re.I) and not re.search(r'doctor|\bdr\b|m[eé]dico', m, re.I):
+    if re.search(r'asesor|coordinador', m, re.I) and not re.search(r'doctor|\bdr\b|m[eé]dico', m, re.I):
         return 'asesoria', ''
     if doctor or re.search(r'\bvirtual\b', m, re.I):
         if not doctor and (actual or '').startswith('asesor'):
@@ -276,7 +276,7 @@ def decidir_paso(history, texto):
     bots = _textos_bot(history)
     t = texto or ''
     todo = '\n'.join(bots)
-    datos_dados = bool(re.search(r'ya eres parte de #labelleza440|<<<NOTIFY|asesora ya tiene tus datos', todo, re.I))
+    datos_dados = bool(re.search(r'ya eres parte de #labelleza440|<<<NOTIFY|(asesora|coordinadora)[^\n]{0,30}ya tiene tus datos', todo, re.I))
     # Reclamo (28-nov, Dr.): también en el PRIMER mensaje (antes salía la bienvenida con precios, caso @titinas1111
     # «me programaron una valoración y no me la han hecho»). Cita/valoración que no se hizo → se piden datos para buscarla.
     if RE_RECLAMO.search(t):
@@ -424,7 +424,7 @@ def _clave_recomendada(texto_ia, mensaje, zona):
 # Menú para escoger (cuando pide el siguiente paso o una videollamada sin decir cuál)
 MENU_OPCIONES = ("*¿Cómo te gustaría dar el siguiente paso?* 😊\n\n"
                  "1️⃣ *Asesoría virtual gratuita* 💻\n"
-                 "Con nuestra asesora experta en cirugía plástica, por videollamada, desde donde estés y *sin ningún compromiso*.\n\n"
+                 "Con nuestra coordinadora de cirugía plástica, por videollamada, desde donde estés y *sin ningún compromiso*.\n\n"
                  "2️⃣ *Valoración con el Dr. Gio* 👨‍⚕️\n"
                  "Consulta médica *presencial ($250.000)* o *virtual ($160.000)* para evaluar tu caso.\n\n"
                  "Respóndeme *1* o *2* 😊")
@@ -436,7 +436,7 @@ CIERRE_CORTO = ("¿Te puedo ayudar con algo más? 😊 Cuando quieras damos el s
 def _pide_siguiente_paso(m):
     """Pide avanzar sin decir cuál opción: "una videollamada", "cómo agendo", "siguiente paso"."""
     m = m or ''
-    if re.search(r'\b(asesor[ií]a|asesora|valoraci[oó]n|consulta|presencial|dr\.?|doc|doctor|m[eé]dico|cirujano)\b', m, re.I):
+    if re.search(r'\b(asesor[ií]a|asesora|coordinadora?|valoraci[oó]n|consulta|presencial|dr\.?|doc|doctor|m[eé]dico|cirujano)\b', m, re.I):
         return False   # ya dijo cuál: eso lo maneja el pedido de datos
     return bool(re.search(r'\bvide?o ?llamada\b|\bsiguiente paso\b|\bc[oó]mo (agendo|puedo agendar|hago para agendar|me agendo|separo)\b|\bquiero agendar\b', m, re.I))
 
@@ -445,7 +445,7 @@ def _cierre(cuerpo, history, mensaje):
     """Cierre del mensaje: menú si pide avanzar, corto si el bloque acaba de salir, completo si no."""
     from core.brain_cx import CIERRE_DUDAS
     # Ya dejó sus datos: no se le vuelven a ofrecer las opciones
-    if re.search(r'<<<NOTIFY|ya eres parte de #labelleza440|asesora ya tiene tus datos', '\n'.join(_textos_bot(history)), re.I):
+    if re.search(r'<<<NOTIFY|ya eres parte de #labelleza440|(asesora|coordinadora)[^\n]{0,30}ya tiene tus datos', '\n'.join(_textos_bot(history)), re.I):
         return CIERRE_POST
     if cuerpo.rstrip().endswith(':') or _pide_siguiente_paso(mensaje):
         return MENU_OPCIONES
@@ -482,13 +482,13 @@ def aplicar_paso(texto, paso, history, mensaje):
         nombre, interes, modalidad = _datos_lead(history)
         coma = f", {nombre}" if nombre else ''
         if p == 'post_gracias':
-            return f"¡Con gusto{coma}! 💙 Nuestra asesora te escribirá muy pronto por aquí 😊"
+            return f"¡Con gusto{coma}! 💙 Nuestra coordinadora de cirugía plástica te escribirá muy pronto por aquí 😊"
         nuevo_int, nueva_mod = eleccion_post(mensaje, interes)
         que = ('tu *asesoría virtual gratuita*' if nuevo_int.startswith('asesor')
                else f"tu *valoración {nueva_mod + ' ' if nueva_mod else ''}con el Dr. Gio*")
         if nuevo_int[:5] != interes[:5] or (nueva_mod and nueva_mod != modalidad):
-            return f"¡Perfecto{coma}! 💙 Le aviso a nuestra asesora que prefieres {que} ✅ Te escribirá muy pronto por aquí para agendarla 😊"
-        return f"¡Ya tengo tus datos{coma}! ✅ Nuestra asesora te contactará muy pronto por aquí para agendar {que} 😊"
+            return f"¡Perfecto{coma}! 💙 Le aviso a nuestra coordinadora de cirugía plástica que prefieres {que} ✅ Te escribirá muy pronto por aquí para agendarla 😊"
+        return f"¡Ya tengo tus datos{coma}! ✅ Nuestra coordinadora de cirugía plástica te contactará muy pronto por aquí para agendar {que} 😊"
     if p == 'orientar':
         return ORIENTAR[paso['zona']]
     if p == 'fotos':
@@ -501,13 +501,13 @@ def aplicar_paso(texto, paso, history, mensaje):
         if paso.get('datos_dados'):
             return DISCULPA_CONTACTO
         if paso.get('cita'):
-            que = 'valoración' if re.search(r'valoraci', mensaje or '', re.I) else 'asesoría' if re.search(r'asesor', mensaje or '', re.I) else 'cita'
+            que = 'valoración' if re.search(r'valoraci', mensaje or '', re.I) else 'asesoría' if re.search(r'asesor|coordinador', mensaje or '', re.I) else 'cita'
             return RECLAMO_CITA.format(cita=que, wa=' y tu *número de WhatsApp*' if paso.get('instagram') else '')
         return FALTAN_DATOS_CONTACTO + '\n' + RECORDAR_DATOS.split('\n', 1)[1]
     if p == 'regreso':
         proc = paso.get('proc')
         if paso.get('datos_dados'):
-            return ("¡Hola de nuevo! 💙 Ya tenemos tus datos y *nuestra asesora te contactará por aquí* muy pronto"
+            return ("¡Hola de nuevo! 💙 Ya tenemos tus datos y *nuestra coordinadora de cirugía plástica te contactará por aquí* muy pronto"
                     + (f" para hablar de tu *{proc}*" if proc else '') + ".\n\n¿Hay algo más en lo que te pueda ayudar mientras tanto? 😊")
         saludo = "¡Hola de nuevo! 💙 " + (f"Seguimos con tu consulta sobre la *{proc}* 😊" if proc else "¿En qué más te puedo ayudar? 😊")
         return _con_cierre(saludo, history, mensaje)
@@ -522,7 +522,7 @@ def aplicar_paso(texto, paso, history, mensaje):
     if p not in ('recomendar', 'procedimiento', 'duda'):
         return texto
     # Mensajes que tienen su propio cierre aprobado: no se tocan
-    if re.search(r'(nombre completo|<<<NOTIFY|ya eres parte de #labelleza440|urgencias|l[ií]nea de emergencia|asesora ya tiene tus datos)', texto, re.I):
+    if re.search(r'(nombre completo|<<<NOTIFY|ya eres parte de #labelleza440|urgencias|l[ií]nea de emergencia|(asesora|coordinadora)[^\n]{0,30}ya tiene tus datos)', texto, re.I):
         return texto
     tiene_ficha = 'Por lo general es ideal para ti si' in texto
     # Describió algo y la IA reconoció el procedimiento (ej. "tetillas" → ginecomastia): va la ficha aprobada
@@ -542,7 +542,7 @@ def aplicar_paso(texto, paso, history, mensaje):
                 intro = bloque_precio([clave]) + '\n\nTe cuento un poco más de la cirugía:'
             texto = intro + '\n\n' + ficha
     cuerpo = _quitar_cierres(texto)
-    if p == 'recomendar' and 'asesora' not in cuerpo.lower():
+    if p == 'recomendar' and not re.search(r'asesora|coordinadora', cuerpo, re.I):
         cuerpo += '\n\n' + FRASE_ASESORA
     previos = '\n'.join(_textos_bot(history))
     # Preguntó el precio y se le dio un valor: una línea de financiación (una sola vez por conversación)
