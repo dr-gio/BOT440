@@ -22,6 +22,10 @@ class handler(BaseHTTPRequestHandler):
                 print(f"[WEBHOOK-CX] no_messages", flush=True)
                 self._ok({'status': 'no_messages'}); return
             msg = messages[0]
+            # Con el 318 ya en Zernio, los mensajes entran por webhook-zernio; WHAPI no contesta (evita doble respuesta).
+            if os.environ.get('WHATSAPP_PROVEEDOR', '').strip().lower() == 'zernio':
+                print(f"[WEBHOOK-CX] ignorado: WhatsApp va por Zernio", flush=True)
+                self._ok({'status': 'zernio_activo'}); return
             if msg.get('from_me'):
                 print(f"[WEBHOOK-CX] echo (from_me)", flush=True)
                 self._ok({'status': 'echo'}); return
