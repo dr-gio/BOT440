@@ -173,8 +173,12 @@ class handler(BaseHTTPRequestHandler):
                 cuenta = _PAGE_TO_CUENTA.get(ev['page_id'], 'drgiovannifuentes')
                 print(f"[WEBHOOK-IG-CX] igsid={ev['igsid']} page_id={ev['page_id']} cuenta={cuenta!r} text={ev['text'][:60]!r}", flush=True)
                 # send=False → BrainCX devuelve el texto y MedFiles lo envía por Instagram (queda en la conversación)
-                reply_text = BrainCX().process(ev['igsid'], ev['from_name'], ev['text'], 'instagram_cx',
-                                               cuenta_receptora=cuenta, send=False)
+                # TikTok (3-dic-2026): MedFiles manda los DM de TikTok igual que los de Instagram, con red='tiktok'
+                # (mismo bot y mismas reglas de red social; el lead queda en la conversación de TikTok)
+                bot = BrainCX()
+                bot._red = 'tiktok' if payload.get('red') == 'tiktok' else 'instagram'
+                reply_text = bot.process(ev['igsid'], ev['from_name'], ev['text'], 'instagram_cx',
+                                         cuenta_receptora=cuenta, send=False)
             print(f"[WEBHOOK-IG-CX] Procesado OK reply_len={len(reply_text)}", flush=True)
             self._ok({'status': 'ok', 'reply': reply_text})
         except Exception as e:

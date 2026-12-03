@@ -588,11 +588,25 @@ ESCENARIOS['ig_sin_telefono'] = [
     ('Me llamo Carolina Gómez, soy de Medellín', [('pide el WhatsApp', lambda r: re.search(r'whatsapp|celular|n[uú]mero', r, re.I)), ('no crea lead sin teléfono', lambda r: not any(l.get('telefono') for l in LEADS))]),
 ]
 
+# (3-dic-2026) DM de TikTok: mismo bot que Instagram; el lead queda en la conversación de TikTok (chat «cuenta|conversación»)
+CANAL['tt_dm_lipo'] = 'instagram_cx'
+CHATS['tt_dm_lipo'] = ('6ade9b97b9c75fdf6534840f~6b0396b229db782c8f1243e1', None)
+RED = {'tt_dm_lipo': 'tiktok'}
+ESCENARIOS['tt_dm_lipo'] = [
+    ('Hola, quiero info de la lipo', [('no manda a WhatsApp con link', lambda r: 'wa.me' not in r)]),
+    ('Cuánto vale?', [('da el precio desde', lambda r: '$' in r)]),
+    ('2', [('pide nombre y WhatsApp', lambda r: re.search(r'nombre', r, re.I) and re.search(r'whatsapp|celular|n[uú]mero', r, re.I))]),
+    ('Ana Ruiz Barranquilla 3109876543', [('crea el lead de TikTok en su conversación', lambda r: any(
+        l.get('telefono', '').endswith('3109876543') and l.get('canal') == 'tiktok'
+        and l.get('chat_id') == '6ade9b97b9c75fdf6534840f|6b0396b229db782c8f1243e1' and 'TikTok' in (l.get('resumen') or '') for l in LEADS))]),
+]
+
 
 def correr(nombre, turnos):
     FILAS.clear(); LEADS.clear()
     FILAS.extend(PREVIOS.get(nombre, []))
     bot = bx.BrainCX()
+    bot._red = RED.get(nombre, 'instagram')
     perfil = NOMBRES.get(nombre, 'Paciente Prueba')
     sender, chat = CHATS.get(nombre, ('573009998877', '573009998877@s.whatsapp.net'))
     fallas = []

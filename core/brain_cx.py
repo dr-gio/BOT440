@@ -1085,13 +1085,14 @@ INTER_BIENVENIDA = (
 )
 
 
-def ajustar_instagram(texto):
+def ajustar_instagram(texto, tiktok=False):
     """En Instagram la conversación sigue aquí, pero la asesora contacta por WhatsApp (decisión del Dr., 26-nov-2026)."""
     texto = re.sub(r'te contactar[aá] por aqu[ií]', 'te contactará por WhatsApp', texto)
     texto = re.sub(r'te escribe por aqu[ií]', 'te escribe por WhatsApp', texto)
     texto = re.sub(r'📱 \*N[uú]mero de celular\*', '📱 *Número de WhatsApp*', texto)
     texto = re.sub(r'📱 Tu n[uú]mero de \*celular\*', '📱 Tu número de *WhatsApp*', texto)
-    texto = texto.replace('📸 Instagram: *@drgiovannifuentes*\n', '')   # ya está en su Instagram
+    if not tiktok:   # en TikTok sí sirve mostrarle el Instagram
+        texto = texto.replace('📸 Instagram: *@drgiovannifuentes*\n', '')   # ya está en su Instagram
     return texto
 
 
@@ -3272,6 +3273,8 @@ class BrainCX:
             if _coment:
                 _c = _coment[_coment.index('[Comentó en una publicación de Instagram'):].split('\n')[0]
                 notas.append("Canal: Instagram · llegó por un COMENTARIO → " + _c.replace('[Comentó en una publicación de Instagram', 'comentó en la publicación').replace(']:', ':')[:300])
+            elif getattr(self, '_red', 'instagram') == 'tiktok':
+                notas.append("Canal: TikTok (mensaje directo)")
             else:
                 notas.append("Canal: Instagram")
         if fields.get('incompleto'):
@@ -3305,8 +3308,9 @@ class BrainCX:
             body['resumen'] = '🇺🇸 HABLA INGLÉS — atenderlo en inglés\n\n' + (body.get('resumen') or '')
         if self._es_canal_instagram(canal):
             # Instagram: el lead queda en la misma persona que MedFiles creó con la conversación (IGSID)
-            body['chat_id'] = sender_id
-            body['canal'] = 'instagram'
+            # TikTok: MedFiles manda la conversación «cuenta~conversación» (sin «|», que el bot usa en el prefijo [tel|nombre])
+            body['chat_id'] = str(sender_id).replace('~', '|') if getattr(self, '_red', 'instagram') == 'tiktok' else sender_id
+            body['canal'] = 'tiktok' if getattr(self, '_red', 'instagram') == 'tiktok' else 'instagram'
         elif getattr(self, '_es_lid', False) and self._chat_id:
             # Número oculto (LID): MedFiles encuentra a la persona por el chat, no por el teléfono
             body['chat_id'] = self._chat_id
@@ -4306,8 +4310,8 @@ class BrainCX:
         # ── Canal Instagram: el sender_id NO es teléfono ────────────────
         if self._es_canal_instagram(canal):
             paciente_ctx += (
-                "\n\n[SISTEMA — CANAL INSTAGRAM]\n"
-                "El número del prefijo es un ID de Instagram, NO un teléfono. "
+                "\n\n[SISTEMA — CANAL " + ("TIKTOK" if getattr(self, '_red', 'instagram') == 'tiktok' else "INSTAGRAM") + "]\n"
+                "El número del prefijo es un ID de " + ("TikTok" if getattr(self, '_red', 'instagram') == 'tiktok' else "Instagram") + ", NO un teléfono. "
                 "Al pedir los datos (opción 1 o 2) pide también su número de "
                 "WhatsApp para que la asesora lo contacte, y ponlo en 'telefono' "
                 "del NOTIFY. Aquí sí puedes decir 'WhatsApp' para pedir el número."
@@ -4556,7 +4560,7 @@ class BrainCX:
         elif _paso.get('paso') == 'reclamo':
             # Aún sin datos (o por Instagram): aviso inmediato al Dr. con lo que escribió (28-nov, caso @titinas1111)
             self._aviso_admin("\n".join([
-                "⚠️ *Reclamo por " + ('Instagram' if self._es_canal_instagram(canal) else 'WhatsApp') + "*",
+                "⚠️ *Reclamo por " + (('TikTok' if getattr(self, '_red', 'instagram') == 'tiktok' else 'Instagram') if self._es_canal_instagram(canal) else 'WhatsApp') + "*",
                 f"👤 {sender_name or 'Sin nombre'}" + ('' if self._es_canal_instagram(canal) else f" · +{re.sub(r'[^0-9]', '', str(sender_id))}"),
                 f"💬 «{(text or '')[:300]}»",
                 "El bot le pidió sus datos para buscarla. Revísalo en MedFiles → Chats."]))
@@ -4842,7 +4846,7 @@ class BrainCX:
         elif user_facing and pide_dolares(history, text):
             user_facing = agregar_usd(user_facing)
         if user_facing and self._es_canal_instagram(canal):
-            user_facing = ajustar_instagram(user_facing)
+            user_facing = ajustar_instagram(user_facing, tiktok=getattr(self, '_red', 'instagram') == 'tiktok')
         _visible = user_facing
         if user_facing and _ingles:
             _visible = self._traducir_en(user_facing, text, history)
