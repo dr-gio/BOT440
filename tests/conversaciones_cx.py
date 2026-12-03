@@ -601,6 +601,18 @@ ESCENARIOS['tt_dm_lipo'] = [
         and l.get('chat_id') == '6ade9b97b9c75fdf6534840f|6b0396b229db782c8f1243e1' and 'TikTok' in (l.get('resumen') or '') for l in LEADS))]),
 ]
 
+# (3-dic-2026) Messenger de Facebook: mismo bot; lead canal 'facebook' en la conversación (PSID)
+CANAL['fb_dm_senos'] = 'instagram_cx'
+CHATS['fb_dm_senos'] = ('25123456789012345', None)
+RED['fb_dm_senos'] = 'facebook'
+ESCENARIOS['fb_dm_senos'] = [
+    ('Que vale los senos', [('no manda a WhatsApp con link', lambda r: 'wa.me' not in r)]),
+    ('1', []),
+    ('Marta Gil, Soledad, 3015556677', [('crea el lead de Facebook en su conversación', lambda r: any(
+        l.get('telefono', '').endswith('3015556677') and l.get('canal') == 'facebook' and l.get('chat_id') == '25123456789012345'
+        and 'Facebook' in (l.get('resumen') or '') for l in LEADS))]),
+]
+
 
 def correr(nombre, turnos):
     FILAS.clear(); LEADS.clear()
