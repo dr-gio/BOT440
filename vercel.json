@@ -39,7 +39,7 @@
   "crons": [
     {
       "path": "/cron-pendientes",
-      "schedule": "*/10 * * * *"
+      "schedule": "*/5 * * * *"
     },
     {
       "path": "/iniciar-cx",

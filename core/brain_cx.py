@@ -1796,6 +1796,8 @@ class BrainCX:
                       canal='cirugia', cuenta_receptora=None):
         if not self.sb_url or not self.sb_key or not mensaje:
             return
+        if direccion == 'entrante' and getattr(self, '_no_guardar_entrante', False):
+            return
         # (4-dic) Mensaje de la persona corregido de ortografía para el bot: en MedFiles queda como lo escribió
         if direccion == 'entrante' and getattr(self, '_txt_corregido', None) and mensaje == self._txt_corregido:
             mensaje = self._txt_original
@@ -2718,6 +2720,7 @@ class BrainCX:
         escribió desde MedFiles (el bot se calla). Fail-open: cualquier error,
         timeout o config faltante → False."""
         self._coord_nombre = ''
+        self._apoyo = False
         base, clave = self._medfiles_cfg()
         tel = self._tel_valido(telefono)
         if not clave or not tel:
@@ -2731,6 +2734,7 @@ class BrainCX:
                 data = json.loads(r.read() or b'{}')
             pausado = bool((data or {}).get('pausado'))
             self._coord_nombre = ((data or {}).get('coordinadora') or '').strip()   # 4-dic: el bot la nombra
+            self._apoyo = bool((data or {}).get('apoyo'))   # 4-dic: el equipo ya la atendió → modo apoyo
             print(f"[CX] medfiles pausado={pausado} tel={tel}", flush=True)
             return pausado
         except Exception as e:
@@ -3173,6 +3177,68 @@ class BrainCX:
     def _avisar_asesora_y_dr(self, asesora_tel, copias, msg, etiqueta):
         """Todo aviso de un lead va a SU asesora y, en copia, al Dr. (copias que devuelve MedFiles), sin repetir números."""
         self._aviso_equipo([asesora_tel] + list(copias or []), msg, etiqueta)
+
+    def responder_apoyo_pendientes(self):
+        """(4-dic, Dr.) Cron cada 5 min: quienes escribieron mientras la asesora tenía la conversación y nadie les
+        contestó en 20 min (3 fuera de horario) → el bot responde en modo apoyo y la asesora recibe el aviso."""
+        base, clave = self._medfiles_cfg()
+        if not clave:
+            return []
+        try:
+            req = urllib.request.Request(f"{base}/api/entrada/bot?pendientes=1", headers={
+                'X-Clave': clave, 'Accept': 'application/json', 'User-Agent': _BROWSER_UA}, method='GET')
+            with urllib.request.urlopen(req, timeout=10) as r:
+                pendientes = (json.loads(r.read() or b'{}') or {}).get('pendientes') or []
+        except Exception as e:
+            print(f"[CX-APOYO] pendientes err: {e}", flush=True)
+            return []
+        hechos = []
+        for p in pendientes[:10]:
+            tel = self._tel_valido(p.get('telefono'))
+            texto = (p.get('texto') or '').strip()
+            if not tel or not texto:
+                continue
+            ultimo = texto.splitlines()[-1].strip() or texto
+            try:
+                b = BrainCX()
+                b.whapi = self.whapi
+                reply = b.process(tel, p.get('nombre') or '', ultimo, 'cirugia', chat_id=p.get('chat_id') or f'{tel}@s.whatsapp.net',
+                                  apoyo_cron=True)
+                print(f"[CX-APOYO] {tel}: respondido ({len(reply or '')} car.)", flush=True)
+                self._avisar_apoyo(tel, texto, reply, p.get('horario'))
+                hechos.append(tel)
+            except Exception as e:
+                print(f"[CX-APOYO] {tel} err: {e}", flush=True)
+        return hechos
+
+    def _avisar_apoyo(self, sender_id, texto, reply, horario):
+        """Aviso a la asesora (y copia al Dr.): la paciente escribió, nadie le contestó y el bot la atendió."""
+        base, clave = self._medfiles_cfg()
+        try:
+            req = urllib.request.Request(f"{base}/api/entrada/bot",
+                data=json.dumps({'accion': 'recordar', 'telefono': str(sender_id),
+                                 'texto': 'Escribió y nadie le contestó a tiempo: el bot le respondió en modo apoyo. Mensaje: ' + texto[:200]},
+                                ensure_ascii=False).encode(),
+                headers={'X-Clave': clave, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': _BROWSER_UA},
+                method='POST')
+            with urllib.request.urlopen(req, timeout=8) as r:
+                d = json.loads(r.read() or b'{}')
+        except Exception as e:
+            print(f"[CX-APOYO] aviso err: {e}", flush=True)
+            return
+        tel = re.sub(r'[^\d]', '', str(((d.get('asesora') or {}).get('whatsapp')) or os.environ.get('ASESORA_MEDFILES_TEL', '')))
+        if not tel:
+            return
+        msg = "\n".join([
+            "💬 *Tu paciente escribió y nadie le respondió*" + ("" if horario else " (fuera de horario)"),
+            f"👤 *{d.get('nombre') or 'Paciente'}*  📱 +" + re.sub(r'[^\d]', '', str(sender_id)),
+            "",
+            "Escribió: «" + texto[:300] + "»",
+            "",
+            "🤖 El bot le contestó la duda y le dijo que tú le escribes.",
+            f"Escríbele 👉 {base}/crm/whatsapp?persona={d['persona']}" if d.get('persona') else f"Escríbele 👉 {base}/crm",
+        ])
+        self._avisar_asesora_y_dr(tel, d.get('copias'), msg, 'aviso modo apoyo')
 
     def _recordar_asesora(self, sender_id, texto=''):
         """El paciente dice que no lo han contactado: nota en MedFiles + aviso al WhatsApp de su asesora."""
@@ -3737,8 +3803,11 @@ class BrainCX:
         return None
 
     def process(self, sender_id, sender_name, text, canal='cirugia', cuenta_receptora=None, send=True,
-                media_url=None, media_tipo=None, media_caption=None, chat_id=''):
+                media_url=None, media_tipo=None, media_caption=None, chat_id='', apoyo_cron=False):
         """Procesa el mensaje entrante.
+
+        apoyo_cron: (4-dic) la paciente escribió mientras la asesora tenía la conversación y nadie le contestó a tiempo
+                  (cron /cron-apoyo): se responde en «modo apoyo» sin volver a guardar el entrante.
 
         Args:
             send: Si True (default), envía la respuesta via Instagram/WhatsApp directamente.
@@ -3787,10 +3856,19 @@ class BrainCX:
         # Si alguien del equipo ya le escribió desde MedFiles, el bot se calla
         # (guarda el entrante y no responde). Solo WhatsApp (el sender_id es un
         # teléfono). Fail-open con timeout corto.
-        if not self._es_canal_instagram(canal) and self._medfiles_pausado(sender_id):
+        # (4-dic, Dr.) La pausa dura 2 h desde el último mensaje del equipo. Si escribe en la pausa y nadie le contesta
+        # en 20 min (3 fuera de horario), el cron /cron-apoyo la vuelve a pasar por aquí con apoyo_cron=True.
+        self._apoyo_cron = bool(apoyo_cron)
+        self._no_guardar_entrante = bool(apoyo_cron)
+        self._apoyo = False
+        if not self._es_canal_instagram(canal) and self._medfiles_pausado(sender_id) and not apoyo_cron:
             print(f"[CX] MedFiles pausado=True para {sender_id} — solo guardar entrante", flush=True)
             self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
             return ''
+        # Modo apoyo: la asesora ya la atendió → sin bienvenida, menú, promo ni pedirle datos otra vez
+        self._modo_apoyo = bool(apoyo_cron or (getattr(self, '_apoyo', False) and not self._es_canal_instagram(canal)))
+        if self._modo_apoyo:
+            print(f"[CX] {sender_id}: modo apoyo (cron={self._apoyo_cron}) coord={getattr(self, '_coord_nombre', '')!r}", flush=True)
 
         # ── BOT PAUSADO (CRM viejo): guardar entrante y salir sin responder ─
         # Si la asesora marcó este lead como pausado desde el CRM, NO
@@ -3930,12 +4008,13 @@ class BrainCX:
                 self._save_message(sender_id, sender_name, reply, 'saliente', 'bot', canal=canal)
                 return reply
         history = self._load_history(sender_id, canal=canal)
-        _is_first_time = len(history) == 0
+        _is_first_time = len(history) == 0 and not getattr(self, '_modo_apoyo', False)
+        _promo_on = _promo_activa() and not getattr(self, '_modo_apoyo', False)
 
         # ── PROMO 10 CUPOS (noviembre) ─────────────────────────────────────
         # Si el PRIMER mensaje habla de los cupos / la promo / el precio especial,
         # se confirma la promo sin dar precio (lo da la asesora) y sigue el flujo normal.
-        if _is_first_time and _promo_activa():
+        if _is_first_time and _promo_on:
             _txt_promo = _sin_tildes(text or '')
             if any(kw in _txt_promo for kw in _PAUTA_MAMO_KW):
                 print(f"[CX] PROMO 10 CUPOS detectada → {sender_id}: {text[:60]!r}", flush=True)
@@ -3965,7 +4044,7 @@ class BrainCX:
                 return reply
 
         # ── PROMO 10 CUPOS: escogió liposucción o mamoplastia → se le piden los datos ──
-        if not _is_first_time and _promo_activa():
+        if not _is_first_time and _promo_on:
             _ult_b = next((m.get('content') for m in reversed(history or []) if m.get('role') == 'assistant'
                            and isinstance(m.get('content'), str)), '') or ''
             _elec = _promo_eleccion(text) if any(q in _ult_b for q in _PROMO_PREGUNTAS) and '?' not in (text or '') else None
@@ -3982,7 +4061,7 @@ class BrainCX:
 
         # ── PROMO 10 CUPOS: escribió «QUIERO MI CUPO» (lo que pide la imagen) ──
         # Si ya dejó sus datos (lead creado): se marca 🔥 en MedFiles y se le avisa a su asesora para que la llame ya.
-        if not _is_first_time and _promo_activa() and _quiere_cupo(text) and _promo_de_historial(history) is not None:
+        if not _is_first_time and _promo_on and _quiere_cupo(text) and _promo_de_historial(history) is not None:
             _bots_q = ' '.join(m.get('content') or '' for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str))
             _pp_q = _promo_de_historial(history)
             if '<<<NOTIFY' not in _bots_q and _pp_q and not self._es_canal_instagram(canal):
@@ -4026,7 +4105,7 @@ class BrainCX:
 
         # ── PROMO 10 CUPOS: deja su NOMBRE (lo único que se pide; regla del Dr., 23-nov) → lead 🔥 de una ──
         # El teléfono ya lo tenemos (escribe por WhatsApp); el correo es opcional y la ciudad la pregunta la asesora.
-        if not _is_first_time and _promo_activa() and not self._es_canal_instagram(canal):
+        if not _is_first_time and _promo_on and not self._es_canal_instagram(canal):
             _bots_n = [m.get('content') or '' for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str)]
             _pp_n = _promo_de_historial(history)
             _np = _nombre_promo(text) if (_pp_n and _bots_n and _PROMO_PEDIDO in _bots_n[-1]
@@ -4061,7 +4140,7 @@ class BrainCX:
 
         # ── PROMO 10 CUPOS en una conversación que ya venía (4-dic, caso Yadira): «estoy interesada en uno de los 10 cupos»
         # cuando ya había escrito antes → antes recibía la respuesta general; ahora va el menú de la promo (o la imagen si dijo cuál)
-        if not _is_first_time and _promo_activa():
+        if not _is_first_time and _promo_on:
             _bots_pc = [m.get('content') or '' for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str)]
             _txp = _sin_tildes(text or '')
             if (any(kw in _txp for kw in _PAUTA_MAMO_KW) and not any('<<<NOTIFY' in b for b in _bots_pc)
@@ -4089,7 +4168,7 @@ class BrainCX:
 
         # ── PROMO 10 CUPOS: pregunta precio → se le da el precio especial de la imagen (cambio del Dr., 23-nov;
         # antes, 10-nov, no se daba) y se le piden los datos. Otras cirugías siguen el flujo normal.
-        if not _is_first_time and _promo_activa() and '<<<NOTIFY' not in ' '.join(
+        if not _is_first_time and _promo_on and '<<<NOTIFY' not in ' '.join(
                 m.get('content') or '' for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str)):
             _pp = _promo_de_historial(history)
             _tx = _sin_tildes(re.sub(r'^\[[^\]]{1,80}\]:\s*', '', text or ''))
@@ -4161,7 +4240,7 @@ class BrainCX:
                 _senos_reply = SENOS_BIENVENIDA.split('\n\n')[0] + '\n\n' + _senos_reply
         # 4-dic (Dr.): en la pauta de senos escoge *aumento* y la promo está vigente → después de la explicación del Dr.,
         # se le cuenta que para mamoplastia de aumento están los 10 cupos: imagen de la promo y pedido del nombre
-        if _senos_reply and _senos_clave == 'mamoplastia_aumento' and _promo_activa() and not any(
+        if _senos_reply and _senos_clave == 'mamoplastia_aumento' and _promo_on and not any(
                 '<<<NOTIFY' in (m.get('content') or '') or _PROMO_MARCA_IMG in (m.get('content') or '')
                 for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str)):
             print(f"[CX] PAUTA SENOS → aumento + promo 10 cupos → {sender_id}", flush=True)
@@ -4292,7 +4371,7 @@ class BrainCX:
                 ultima_interaccion = None
 
         es_regreso = False
-        if ultima_interaccion:
+        if ultima_interaccion and not getattr(self, '_modo_apoyo', False):
             if _dt.now(_tz.utc) - ultima_interaccion > _td(hours=4):
                 es_regreso = True
 
@@ -4335,6 +4414,23 @@ class BrainCX:
             )
             _is_first_time = False
             print("[CX] lead no registrado regresa (>4h) — retomar tema del historial", flush=True)
+
+        # ── MODO APOYO (4-dic, Dr.): la coordinadora ya la atiende; el bot solo responde la pregunta ──
+        if getattr(self, '_modo_apoyo', False):
+            _coord = (getattr(self, '_coord_nombre', '') or '').strip()
+            _quien = _coord or 'tu coordinadora'
+            paciente_ctx += (
+                "\n\n[SISTEMA — MODO APOYO: LA COORDINADORA YA ATIENDE A ESTA PACIENTE]\n"
+                f"{_coord or 'Su coordinadora de cirugía plástica'} ya está hablando con ella y tiene sus datos.\n"
+                "→ NO des bienvenida, NO muestres el menú de opciones (1 o 2), NO pidas nombre, correo ni ningún dato, "
+                "NO emitas <<<NOTIFY>>> ni invites a la asesoría o a la valoración.\n"
+                "→ Responde SOLO lo que pregunta, corto (2 a 4 frases), cálido y claro.\n"
+                + (f"→ Empieza con: «Le aviso a {_quien} para que te escriba 💙 Mientras tanto te cuento…» y luego responde.\n"
+                   if getattr(self, '_apoyo_cron', False) else
+                   f"→ Si pide algo que solo resuelve la coordinadora (fecha, precio final, pagos), dile que {_quien} se lo confirma.\n")
+                + "→ Si no hay ninguna pregunta (solo saluda o agradece), contesta en una frase."
+            )
+            _is_first_time = False
 
         # ── PACIENTE RECURRENTE CON ASESORA ASIGNADA (>4h) — LEGACY CRM ──
         if _LEGACY_CRM and es_regreso:
@@ -4446,13 +4542,18 @@ class BrainCX:
             user_content = f"[{sender_id}|{_perfil_ok}]: {text}"
         else:
             user_content = f"[{sender_id}]: {text}"
-        history.append({'role': 'user', 'content': user_content})
+        if getattr(self, '_apoyo_cron', False) and history and history[-1].get('role') == 'user':
+            _pref = user_content[:user_content.index(']:') + 2] if ']:' in user_content else ''
+            if isinstance(history[-1].get('content'), str):
+                history[-1]['content'] = f"{_pref} {history[-1]['content']}".strip()
+        else:
+            history.append({'role': 'user', 'content': user_content})
 
         self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
 
         # Mensajes seguidos ("Hola" + "quiero info" en segundos): se espera un momento y responde
         # SOLO el último, con todo el historial (antes salían dos bienvenidas o respuestas repetidas).
-        if send and not self._es_canal_instagram(canal):
+        if send and not self._es_canal_instagram(canal) and not getattr(self, '_apoyo_cron', False):
             time.sleep(_espera_fragmento(text))
             if self._hay_entrante_mas_nuevo(sender_id, canal, text):
                 print(f"[CX] {sender_id}: llegó otro mensaje después de este — responde ese", flush=True)
@@ -5080,7 +5181,7 @@ class BrainCX:
             if 'Respóndeme *1* o *2*' in _ult_menu or 'Tu siguiente paso puede ser' in _ult_menu:
                 user_facing = user_facing.replace(CIERRE_PASO_CORTO, CIERRE_SUAVE)
         # (4-dic, caso Yuli) Continuación de lo que venía escribiendo: la respuesta anterior ya invitó, esta no repite el cierre
-        if user_facing and getattr(self, '_continuacion', False) and '<<<' not in user_facing \
+        if user_facing and (getattr(self, '_continuacion', False) or getattr(self, '_modo_apoyo', False)) and '<<<' not in user_facing \
                 and not re.search(r'nombre completo', user_facing, re.I):
             from core.pasos_cx import MENU_OPCIONES, CIERRE_CORTO
             _sin = user_facing
