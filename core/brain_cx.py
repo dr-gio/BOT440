@@ -975,6 +975,8 @@ CIERRE_PASO_CORTO = ("¿Tienes otra duda? 😊 Cuando quieras damos el siguiente
                      "1️⃣ *Asesoría virtual gratuita* 💻\n"
                      "2️⃣ *Valoración con el Dr. Gio* 👨‍⚕️ (presencial *$250.000* · virtual *$160.000*)\n\n"
                      "Respóndeme *1* o *2* 😊")
+# (4-dic) Cierre conversacional, alternando con el menú: invita al siguiente paso sin repetir la lista
+CIERRE_SUAVE = "Cuando quieras, te agendo tu *asesoría virtual gratuita* 💻 ¿Qué más te gustaría saber? 😊"
 BIENVENIDA_PREGUNTA = "Cuéntame, ¿qué procedimiento te interesa o qué te gustaría mejorar? 😊"
 # Separa la respuesta en dos mensajes de WhatsApp (bienvenida / información) para que no quede un bloque enorme
 PARTE = "\n\n<<<PARTE>>>\n\n"
@@ -4915,6 +4917,13 @@ class BrainCX:
             _k = user_facing.find(BLOQUE_SIGUIENTE_PASO)
             _antes = re.sub(r'\n*¿Tienes alguna (otra )?\*?pregunta o duda\*?[^\n]*\s*$', '', user_facing[:_k].rstrip()).rstrip()
             user_facing = ((_antes + "\n\n") if _antes else '') + CIERRE_PASO_CORTO + user_facing[_k + len(BLOQUE_SIGUIENTE_PASO):]
+        # (4-dic, Dr.: «el bot está más rígido») El menú «1 o 2» no va en TODAS las respuestas: si el mensaje anterior del bot
+        # ya lo traía, esta respuesta cierra con una invitación corta y conversacional (sigue guiando a la asesoría)
+        if user_facing and CIERRE_PASO_CORTO in user_facing:
+            _ult_menu = next((m.get('content') or '' for m in reversed(history or [])
+                              if m.get('role') == 'assistant' and isinstance(m.get('content'), str)), '')
+            if 'Respóndeme *1* o *2*' in _ult_menu or 'Tu siguiente paso puede ser' in _ult_menu:
+                user_facing = user_facing.replace(CIERRE_PASO_CORTO, CIERRE_SUAVE)
         if user_facing and es_internacional('' if self._es_canal_instagram(canal) else sender_id, history, text):
             user_facing = ajustar_internacional(user_facing)
         elif user_facing and pide_dolares(history, text):

@@ -289,6 +289,10 @@ def decidir_paso(history, texto):
     if re.fullmatch(r'\s*(hola|holi|buenas|buen d[ií]a|buenos d[ií]as|buenas tardes|buenas noches|hey|ola)[\s!.,😊💙👋]*', t, re.I):
         return {'paso': 'regreso', 'datos_dados': datos_dados, 'datos_pedidos': datos_pedidos and not datos_dados,
                 'proc': _procedimiento_conversado(history)}
+    # (4-dic) Responde «sí / dale» a la invitación corta («Cuando quieras, te agendo tu asesoría…»): se agenda
+    if (not datos_dados and 'te agendo tu *asesoría virtual gratuita*' in ultimo
+            and re.fullmatch(r'\s*(s[ií]+|dale|claro|ok(ey)?|listo|de una|me parece|perfecto|bueno|va|sip|por favor)[\s!.,😊💙👍]*', t, re.I)):
+        return {'paso': 'agendar'}
     if pide_fotos(t):
         return {'paso': 'fotos', 'clave': clave_de(t) or _clave_conversada(history)}
     if datos_dados and RE_GRACIAS.search(t or ''):
