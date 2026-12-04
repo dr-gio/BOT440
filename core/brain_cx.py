@@ -1737,6 +1737,9 @@ class BrainCX:
                       canal='cirugia', cuenta_receptora=None):
         if not self.sb_url or not self.sb_key or not mensaje:
             return
+        # (4-dic) Mensaje de la persona corregido de ortografía para el bot: en MedFiles queda como lo escribió
+        if direccion == 'entrante' and getattr(self, '_txt_corregido', None) and mensaje == self._txt_corregido:
+            mensaje = self._txt_original
         # Para instagram_cx inferir cuenta_receptora automáticamente.
         # Usa self._cuenta_receptora_activa si está disponible (set en process())
         # para distinguir drgio440 de drgiovannifuentes.
@@ -3677,6 +3680,17 @@ class BrainCX:
         self._in_media_tipo = media_tipo
         self._in_media_caption = media_caption
         print(f"[CX] canal={canal!r} send={send} cuenta={cuenta_receptora!r} {sender_id}: {text[:60]!r}", flush=True)
+        # 4-dic (Dr.): palabras de cirugía mal escritas se leen por cómo suenan («cenos» → senos, «sirugia» → cirugía).
+        # El bot trabaja con el texto corregido; en MedFiles se guarda lo que escribió la persona (ver _save_message)
+        self._txt_original, self._txt_corregido = text, None
+        try:
+            from core.ortografia import corregir_cirugias
+            _tc = corregir_cirugias(text) if isinstance(text, str) else text
+            if _tc != text:
+                print(f"[CX] ortografía: {text[:80]!r} → {_tc[:80]!r}", flush=True)
+                self._txt_corregido = text = _tc
+        except Exception as _e:
+            print(f"[CX] ortografía err: {_e}", flush=True)
 
         # ── Seleccionar token/account de Instagram según cuenta_receptora ──
         # Guardar en self para que _save_message lo use sin tener que
