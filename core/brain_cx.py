@@ -145,7 +145,7 @@ def _quiere_cupo(texto):
     return bool(_RE_QUIERO_CUPO.search(_sin_tildes(re.sub(r'^\[[^\]]{1,80}\]:\s*', '', texto or ''))))
 
 
-_RE_OTRA_CX = re.compile(r'reduc|pexia|levant|caid|explant|retir|cambio de (implante|protesis)|abdomin|glute|bbl|ginecom|sin (implante|protesis)|realce|maxtopex|'
+_RE_OTRA_CX = re.compile(r'reduc|reduz|me quiten|quitarme|sin poner|no (quiero|me) (que me )?(pongan|aument)|sin aument|pexia|levant|caid|explant|retir|cambio de (implante|protesis)|abdomin|glute|bbl|ginecom|sin (implante|protesis)|realce|maxtopex|'
                          r'blefar|papada|otoplast|rino|lifting|brazo')
 
 
@@ -1245,7 +1245,8 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
                              and isinstance(m.get('content'), str)] + [mensaje_paciente or ''])
     if _RE_PIDE_PRESUPUESTO.search(mensaje_paciente or '') and not _RE_ALGUN_PROC.search(_dicho_total) \
             and not re.search(r'valoraci|consulta|asesor|financ|cuota|pago', mensaje_paciente or '', re.I) \
-            and not re.search(r'nombre completo', previos, re.I):
+            and not re.search(r'nombre completo', previos, re.I) \
+            and PREGUNTA_PRESUPUESTO[:70] not in previos:   # (4-dic) ya se le preguntó: no se repite, responde la IA
         return (BIENVENIDA_CABEZA + '\n\n' + PREGUNTA_PRESUPUESTO) if not hubo_bot else PREGUNTA_PRESUPUESTO
     lineas = texto.split('\n')
     # Quita el saludo/bienvenida que haya escrito la IA (la bienvenida la pone el código)
@@ -3661,6 +3662,22 @@ class BrainCX:
     # ------------------------------------------------------------------
     # Flujo principal
     # ------------------------------------------------------------------
+    @staticmethod
+    def _es_repetido(resp, history):
+        """Si `resp` empieza casi igual que uno de los 3 últimos mensajes del bot, devuelve ese mensaje (4-dic)."""
+        def _n(t):
+            t = re.sub(r'<<<.*?(<<<END[A-Z_]*>>>|$)', '', t or '', flags=re.S)
+            t = re.sub(r'[^\w]+', ' ', _sin_tildes(t.lower())).strip()
+            return re.sub(r'^(hola|claro|entiendo|perfecto|listo|con gusto|excelente)( [a-z]+)?\s+', '', t)
+        from difflib import SequenceMatcher
+        a = _n(resp)[:140]
+        if len(a) < 40:
+            return None
+        for m in [m for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str)][-3:]:
+            if SequenceMatcher(None, _n(m['content'])[:140], a).ratio() >= 0.85:
+                return m['content']
+        return None
+
     def process(self, sender_id, sender_name, text, canal='cirugia', cuenta_receptora=None, send=True,
                 media_url=None, media_tipo=None, media_caption=None, chat_id=''):
         """Procesa el mensaje entrante.
@@ -3997,7 +4014,12 @@ class BrainCX:
                 m.get('content') or '' for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str)):
             _pp = _promo_de_historial(history)
             _tx = _sin_tildes(re.sub(r'^\[[^\]]{1,80}\]:\s*', '', text or ''))
-            if _pp is not None and not _RE_OTRA_CX.search(_tx) and re.search(r'cuanto (cuesta|vale|sale|me sale|es el (valor|precio)|seria|cobran)|precio|\bvalor\b|\bcuesta\b|\bvale\b|costo|tarifa|descuento', _tx):
+            _ult_bots = [m.get('content') or '' for m in (history or []) if m.get('role') == 'assistant'
+                         and isinstance(m.get('content'), str)][-3:]
+            _precio_ya = any('precio especial* de los *10 cupos*' in b or '*10 cupos con precio especial* (cirug' in b for b in _ult_bots)
+            if _precio_ya:
+                print(f"[CX] {sender_id}: precio promo ya dado hace poco — no se repite, responde la IA", flush=True)
+            if _pp is not None and not _precio_ya and not _RE_OTRA_CX.search(_tx) and re.search(r'cuanto (cuesta|vale|sale|me sale|es el (valor|precio)|seria|cobran)|precio|\bvalor\b|\bcuesta\b|\bvale\b|costo|tarifa|descuento', _tx):
                 from core.pasos_cx import clave_de
                 _k = clave_de(_tx)
                 if _k in (None, 'lipoescultura', 'mamoplastia_aumento'):
@@ -4671,6 +4693,22 @@ class BrainCX:
         full_response = self._call_claude(history, sender_id=sender_id, sender_name=sender_name or '',
                                          forced_slots=_forced_slots, paciente_ctx=paciente_ctx)
         print(f"[CX] Claude len={len(full_response)} preview={full_response[:80]!r}", flush=True)
+        # (4-dic, Dr.) No repetir lo mismo: si la IA devolvió casi el mismo mensaje de hace poco, se le pide otro
+        try:
+            _rep = self._es_repetido(full_response, history)
+            if _rep:
+                print(f"[CX] {sender_id}: respuesta repetida — se pide otra a la IA", flush=True)
+                _ctx2 = paciente_ctx + ("\n\n[MUY IMPORTANTE: tu respuesta anterior a esta persona fue: «" + _rep[:300]
+                    + "». NO la repitas ni la parafrasees. Ella no quedó conforme o escribió algo nuevo: lee su último mensaje, "
+                    "respóndele exactamente eso con otras palabras, corto y claro. Si dijo «no» o que no entiende, pregúntale "
+                    "con amabilidad qué necesita o qué cirugía le interesa. Siempre invita a la *asesoría virtual gratuita* "
+                    "o a la *valoración con el Dr. Gio* (presencial o virtual).]")
+                _otra = self._call_claude(history, sender_id=sender_id, sender_name=sender_name or '',
+                                          forced_slots=_forced_slots, paciente_ctx=_ctx2)
+                if _otra and not self._es_repetido(_otra, history):
+                    full_response = _otra
+        except Exception as _e:
+            print(f"[CX] anti-repetición err: {_e}", flush=True)
 
         # ── Datos pendientes: ya se le pidió UNA vez lo que faltaba → ahora el lead se crea con lo que haya ──
         _forzado = False
