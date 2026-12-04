@@ -217,9 +217,20 @@ def _procedimiento_conversado(history):
 
 # Llega decidido a agendar ("quiero agendar para lipo", "quiero una cita", "quiero operarme"): lead caliente.
 # No se le manda ficha ni preguntas de orientación: de una se le piden los datos.
+_MESES = r'enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre'
 RE_AGENDAR = re.compile(r'\b(agendar(me)?|ag[eé]nd(a|e)me|separar|apartar|reservar|programar)\b'
                         r'|\b(sacar|pedir|tener|quiero|quisiera|necesito)\s+(una\s+)?cita\b'
-                        r'|\b(quiero|quisiera)\s+operarme\b|\bme\s+quiero\s+operar\b', re.I)
+                        r'|\b(quiero|quisiera)\s+operarme\b|\bme\s+quiero\s+operar\b'
+                        # (4-dic, Dr.) otras señales de que se quiere operar: «quiero hacerme la lipo», «ya me decidí»,
+                        # «estoy decidida/lista», «me quiero operar el próximo mes / en enero»
+                        r'|\b(quiero|quisiera)\s+hacerme\s+(la|el|una|un|mi|mis|los|las)\b|\bme\s+(quiero|quisiera)\s+hacer\s+(la|el|una|un|mis|los|las)\b'
+                        r'|\bya\s+(me\s+)?decid[ií]\b|\bestoy\s+(decidid[ao]|list[ao]|segur[ao])\b'
+                        r'|\b(operarme|operar|operaci[oó]n|cirug[ií]a)\s+(para|en|el|este|esta|a\s+(principios|finales|mediados)\s+de)\s+(el\s+)?'
+                        r'(pr[oó]ximo\s+|siguiente\s+|este\s+)?(mes|semana|a[nñ]o|' + _MESES + r')\b', re.I)
+# (4-dic) Preguntas que también son lead caliente: fecha / cupo / disponibilidad para un mes, cómo separar la fecha
+RE_CALIENTE_PREGUNTA = re.compile(
+    r'\b(disponibilidad|cupos?|fechas?|agenda)\b[^\n]{0,40}\b(para|en|de|este|esta|el)\b[^\n]{0,25}\b(mes|semana|a[nñ]o|' + _MESES + r')\b'
+    r'|\bc[oó]mo\s+(separo|aparto|reservo)\b|\b(separar|apartar|reservar)\s+(mi\s+|la\s+)?(fecha|cupo)\b', re.I)
 
 
 # Ya dejó sus datos (lead creado): agradecimientos y vuelta a escoger no reciben otra vez las opciones ni el pedido de datos
@@ -258,7 +269,7 @@ def eleccion_post(m, actual=''):
 
 
 def quiere_agendar(t):
-    return bool(RE_AGENDAR.search(t or '')) and not _es_pregunta(t or '')
+    return (bool(RE_AGENDAR.search(t or '')) and not _es_pregunta(t or '')) or bool(RE_CALIENTE_PREGUNTA.search(t or ''))
 
 
 # Reclamos: no la contactaron, una cita/valoración que no se hizo, la dejaron esperando

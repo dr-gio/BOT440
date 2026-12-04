@@ -223,7 +223,7 @@ def es_bot_o_empresa(texto):
 FOTO_PATRON = {
     'mamoplastia_aumento': 'mamoplastia de aumento',
     'blefaroplastia': 'blefaroplastia',
-    'pexia': 'pexia',
+    'pexia': '^\\s*pexia',   # (4-dic) no «Cambio de implantes con pexia»: a quien pregunta por levantarlos
     'reduccion': 'reducci[oó]n|reduccion',
     'explantacion': 'explantaci[oó]n|explantacion|retiro de implantes',
     'cambio_implantes': 'cambio de implantes|cambio implantes',
@@ -969,12 +969,28 @@ def lineas_datos(history, mensaje, pedir_celular=False):
     return lineas
 
 
+def _espera_fragmento(t):
+    """(4-dic, caso Yuli) Segundos que se espera antes de contestar. Quien escribe en pedacitos («Es q la verdad»,
+    «Si e tenido una» / «Y los tengo caídos») recibe UNA respuesta: con frases cortas sin cerrar se espera más."""
+    t = (t or '').strip()
+    if not t or t.startswith('['):
+        return 4
+    palabras = len(t.split())
+    if palabras <= 1 or re.search(r'[?.!]\s*\W{0,4}$', t) or re.fullmatch(r'(s[ií]|no|ok|dale|listo|1|2|gracias)\W*', t, re.I):
+        return 4
+    return 8 if palabras <= 7 else 5
+
+
 def mensaje_agendar(mensaje, pedir_celular=False, history=None):
     """Quiere agendar y no ha dicho si asesoría o valoración: escoge y deja los datos en el mismo mensaje."""
     from core.pasos_cx import clave_de, _titulo
     c = clave_de(mensaje or '')
     proc = _titulo(c) if c else ''
-    return (f"¡Con gusto te agendamos{' para tu *' + proc + '*' if proc else ''}! ✨ Dime cuál prefieres:\n\n"
+    _fecha = re.search(r'\b(fecha|cupo|disponibilidad|agenda|separ|apart|reserv)', mensaje or '', re.I)
+    _intro = ("¡Claro! 💙 Las fechas las separa *nuestra coordinadora* con la agenda del Dr. Gio" +
+              (f" para tu *{proc}*" if proc else '') + ". Para revisar la tuya, dime cuál prefieres:\n\n") if _fecha else \
+             f"¡Con gusto te agendamos{' para tu *' + proc + '*' if proc else ''}! ✨ Dime cuál prefieres:\n\n"
+    return (_intro +
             "1️⃣ *Asesoría virtual gratuita* 💻 con nuestra coordinadora de cirugía plástica, por videollamada y sin compromiso\n"
             "2️⃣ *Valoración con el Dr. Gio* 👨‍⚕️: presencial *$250.000* o virtual *$160.000*\n\n"
             "Y déjame tus datos para que *nuestra coordinadora te contacte por aquí*:\n"
@@ -1683,6 +1699,32 @@ class BrainCX:
                 print(f"[CX] set_bloqueado={bloquear} {sender_id} status={r.status}", flush=True)
         except Exception as e:
             print(f"[CX] set_bloqueado error: {e}", flush=True)
+
+    def _es_continuacion(self, sender_id, canal, segundos=20):
+        """True si este mensaje llegó pocos segundos después del anterior de la paciente y el bot ya le contestó en medio
+        (escribe en pedacitos y la respuesta anterior salió entre los dos)."""
+        if not self.sb_url or not self.sb_key:
+            return False
+        params = (f'contacto_telefono=eq.{urllib.parse.quote(sender_id)}&canal=eq.{urllib.parse.quote(canal)}'
+                  f'&direccion=in.(entrante,saliente)&select=direccion,created_at&order=created_at.desc&limit=8')
+        try:
+            req = urllib.request.Request(f'{self.sb_url}/rest/v1/conversaciones_440?{params}', headers=self._sb_headers(), method='GET')
+            with urllib.request.urlopen(req, timeout=6) as r:
+                filas = json.loads(r.read()) or []
+            if len(filas) < 3 or filas[0].get('direccion') != 'entrante':
+                return False
+            i = 1
+            hubo_salida = False
+            while i < len(filas) and filas[i].get('direccion') == 'saliente':
+                hubo_salida = True
+                i += 1
+            if not hubo_salida or i >= len(filas):
+                return False
+            t = lambda f: _dt.fromisoformat(str(f.get('created_at')).replace('Z', '+00:00'))
+            return (t(filas[0]) - t(filas[i])).total_seconds() <= segundos
+        except Exception as e:
+            print(f"[CX] check continuación error (sigue): {e}", flush=True)
+            return False
 
     def _hay_entrante_mas_nuevo(self, sender_id, canal, texto):
         """True si el último mensaje entrante guardado de esta persona no es este (llegó otro después)."""
@@ -3781,6 +3823,27 @@ class BrainCX:
         # STICKER/REACCIÓN = ignorar si ya cerró, sino dejar pasar a Claude
         # MEDIA = audio/video/documento → mismo trato que IMAGEN
         _s_in = (text or '').strip()
+        if _s_in == '[AUDIO]':
+            # (4-dic, Dr., caso Yuli) Antes la IA contestaba «Prefiero que me escribas» + el menú 1 o 2 justo cuando la paciente
+            # contaba su caso. Ahora: se espera por si escribe algo más y se le pide con calma que lo cuente por escrito.
+            self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
+            if send:
+                time.sleep(6)
+                if self._hay_entrante_mas_nuevo(sender_id, canal, text):
+                    print(f"[CX] {sender_id}: audio y después escribió — responde ese mensaje", flush=True)
+                    return ''
+            _ult_bot = next((m.get('content') or '' for m in reversed(self._load_history(sender_id, canal=canal))
+                             if m.get('role') == 'assistant' and isinstance(m.get('content'), str)), '')
+            if 'alcanzo a escucharlo' in _ult_bot:
+                return ''   # ya se le pidió por escrito con el audio anterior: no se repite
+            reply = ("¡Recibí tu audio! 💙 Por aquí no alcanzo a escucharlo. "
+                     "¿Me lo cuentas por escrito? Así te respondo bien a lo que necesitas 😊")
+            if send:
+                client = self.instagram if canal.startswith('instagram') else self.whapi
+                try: client.send_text(sender_id, reply)
+                except Exception as e: print(f"[CX] audio reply send err: {e}", flush=True)
+            self._save_message(sender_id, sender_name, reply, 'saliente', 'bot', canal=canal)
+            return reply
         if _s_in in ('[IMAGEN]', '[STICKER]', '[MEDIA]'):
             self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
 
@@ -4390,7 +4453,7 @@ class BrainCX:
         # Mensajes seguidos ("Hola" + "quiero info" en segundos): se espera un momento y responde
         # SOLO el último, con todo el historial (antes salían dos bienvenidas o respuestas repetidas).
         if send and not self._es_canal_instagram(canal):
-            time.sleep(4)
+            time.sleep(_espera_fragmento(text))
             if self._hay_entrante_mas_nuevo(sender_id, canal, text):
                 print(f"[CX] {sender_id}: llegó otro mensaje después de este — responde ese", flush=True)
                 return ''
@@ -4400,6 +4463,14 @@ class BrainCX:
                 history[-1]['content'] = f"{_prefijo} {history[-1]['content']}".strip()
             else:
                 history.append({'role': 'user', 'content': user_content})
+            # (4-dic, caso Yuli) Siguió escribiendo justo después de la respuesta anterior («Si e tenido una» → respuesta →
+            # «Y los tengo caídos»): se contesta SOLO lo nuevo, corto, sin repetir ni volver a invitar.
+            self._continuacion = self._es_continuacion(sender_id, canal)
+            if self._continuacion and history and history[-1]['role'] == 'user':
+                print(f"[CX] {sender_id}: continuación de su mensaje anterior — respuesta corta", flush=True)
+                history[-1]['content'] += ("\n\n(Nota interna, no la repitas: la paciente siguió escribiendo justo después de tu "
+                                           "respuesta anterior. Responde SOLO lo nuevo de este mensaje en 1 o 2 frases, sin repetir "
+                                           "lo que ya dijiste y sin volver a invitar a la asesoría o a la valoración.)")
 
         # Guardar / actualizar paciente. nombre se extrae de la conversación
         # cuando el bot acaba de pedirlo; sender_name (WhatsApp profile) solo
@@ -5008,6 +5079,16 @@ class BrainCX:
                               if m.get('role') == 'assistant' and isinstance(m.get('content'), str)), '')
             if 'Respóndeme *1* o *2*' in _ult_menu or 'Tu siguiente paso puede ser' in _ult_menu:
                 user_facing = user_facing.replace(CIERRE_PASO_CORTO, CIERRE_SUAVE)
+        # (4-dic, caso Yuli) Continuación de lo que venía escribiendo: la respuesta anterior ya invitó, esta no repite el cierre
+        if user_facing and getattr(self, '_continuacion', False) and '<<<' not in user_facing \
+                and not re.search(r'nombre completo', user_facing, re.I):
+            from core.pasos_cx import MENU_OPCIONES, CIERRE_CORTO
+            _sin = user_facing
+            for _c in (CIERRE_DUDAS, BLOQUE_SIGUIENTE_PASO, CIERRE_PASO_CORTO, CIERRE_SUAVE, MENU_OPCIONES, CIERRE_CORTO):
+                _sin = _sin.replace(_c, '')
+            _sin = re.sub(r'\n{3,}', '\n\n', _sin).strip()
+            if _sin:
+                user_facing = _sin
         if user_facing and es_internacional('' if self._es_canal_instagram(canal) else sender_id, history, text):
             user_facing = ajustar_internacional(user_facing)
         elif user_facing and pide_dolares(history, text):
