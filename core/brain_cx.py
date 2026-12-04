@@ -1681,7 +1681,10 @@ class BrainCX:
             req = urllib.request.Request(f'{self.sb_url}/rest/v1/conversaciones_440?{params}', headers=self._sb_headers(), method='GET')
             with urllib.request.urlopen(req, timeout=6) as r:
                 filas = json.loads(r.read()) or []
-            return bool(filas) and (filas[0].get('mensaje') or '').strip() != (texto or '').strip()
+            _guardado = (filas[0].get('mensaje') or '').strip() if filas else ''
+            # (4-dic) si se corrigió la ortografía, en la base quedó lo que escribió la persona: se compara con ambos
+            _validos = {(texto or '').strip(), (getattr(self, '_txt_original', None) or '').strip()}
+            return bool(filas) and _guardado not in _validos
         except Exception as e:
             print(f"[CX] check entrante nuevo error (sigue): {e}", flush=True)
             return False
