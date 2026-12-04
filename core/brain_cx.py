@@ -4042,6 +4042,27 @@ class BrainCX:
             _senos_reply = SENOS_EXPERTO[_senos_clave][1]
             if _is_first_time:   # ya dijo cuál en el primer mensaje: presentación del Dr. + su técnica
                 _senos_reply = SENOS_BIENVENIDA.split('\n\n')[0] + '\n\n' + _senos_reply
+        # 4-dic (Dr.): en la pauta de senos escoge *aumento* y la promo está vigente → después de la explicación del Dr.,
+        # se le cuenta que para mamoplastia de aumento están los 10 cupos: imagen de la promo y pedido del nombre
+        if _senos_reply and _senos_clave == 'mamoplastia_aumento' and _promo_activa() and not any(
+                '<<<NOTIFY' in (m.get('content') or '') or _PROMO_MARCA_IMG in (m.get('content') or '')
+                for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str)):
+            print(f"[CX] PAUTA SENOS → aumento + promo 10 cupos → {sender_id}", flush=True)
+            self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
+            _client = self.instagram if canal.startswith('instagram') else self.whapi
+            if send:
+                try: _client.send_text(sender_id, _senos_reply)
+                except Exception as _e: print(f"[CX] senos aumento send err: {_e}", flush=True)
+                time.sleep(1.2)
+            _cel_s = bool(getattr(self, '_es_lid', False) and not self._numero_lid(history, text)) \
+                or (self._es_canal_instagram(canal) and not self._tel_escrito(history, text))
+            _promo_s = self._enviar_promo(sender_id, canal,
+                                          "✨ Y para *mamoplastia de aumento* tenemos disponibles los *10 cupos con precio especial* "
+                                          "por lo que queda del año, para las personas que *tengan indicación y cumplan los requisitos* 💙\n\nMira tu cupo 👇",
+                                          [_PROMO_MAMO], self._promo_pedido_datos(_PROMO_MAMO, _cel_s), send)
+            reply = _senos_reply + '\n\n' + _promo_s
+            self._save_message(sender_id, sender_name, reply, 'saliente', 'bot', canal=canal)
+            return reply
         if _senos_reply:
             print(f"[CX] PAUTA SENOS → {sender_id}: {('eligió ' + _senos_clave) if _senos_clave else 'bienvenida'}", flush=True)
             self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
