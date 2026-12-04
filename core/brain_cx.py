@@ -1388,7 +1388,7 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
     orientando = '?' in ultima and not re.search(r'(duda|otra \*?pregunta|siguiente paso|agendar|te cuento)', ultima, re.I)
     # Respuesta a una duda: siempre cierra preguntando por más dudas y nombrando el siguiente paso
     if hubo_bot and not ya_escogio and (forzar_cierre or not orientando) and not re.search(r'(Tu siguiente paso puede ser|nombre completo|te gustar[ií]a agendar|ya eres parte|'
-                                  r'<<<NOTIFY|me cuentas que te interesa|(asesora|coordinadora)[^\n]{0,30}ya tiene tus datos|urgencias|l[ií]nea de emergencia)', texto, re.I):
+                                  r'<<<NOTIFY|me cuentas que te interesa|(asesora|coordinadora)[^\n]{0,50}ya tiene tus datos|urgencias|l[ií]nea de emergencia)', texto, re.I):
         lineas_t = texto.rstrip().split('\n')
         while lineas_t and (not lineas_t[-1].strip() or re.search(r'\?\s*\S{0,3}\s*$', lineas_t[-1])
                             and re.search(r'(duda|pregunta|algo m[aá]s|ayudar|siguiente paso)', lineas_t[-1], re.I)):
@@ -2637,10 +2637,23 @@ class BrainCX:
         d = re.sub(r'[^\d]', '', str(tel or ''))
         return d if 7 <= len(d) <= 15 else ''
 
+    def _con_coordinadora(self, texto):
+        """«nuestra coordinadora de cirugía plástica» → «tu coordinadora de cirugía plástica Amalfi» cuando ya tiene una asignada."""
+        n = (getattr(self, '_coord_nombre', '') or '').strip()
+        if not n or not texto:
+            return texto
+        t = re.sub(r'\bUna de nuestras coordinadoras de cirug[ií]a pl[aá]stica\b', f'{n}, tu coordinadora de cirugía plástica,', texto)
+        t = re.sub(r'\buna de nuestras coordinadoras de cirug[ií]a pl[aá]stica\b', f'{n}, tu coordinadora de cirugía plástica,', t)
+        t = re.sub(r'\bNuestra coordinadora de cirug[ií]a pl[aá]stica\b', f'Tu coordinadora de cirugía plástica {n}', t)
+        t = re.sub(r'\bnuestra coordinadora de cirug[ií]a pl[aá]stica\b', f'tu coordinadora de cirugía plástica {n}', t)
+        t = re.sub(r'\b[Oo]ur patient coordinator\b', f'{n}, your patient coordinator,', t)
+        return t
+
     def _medfiles_pausado(self, telefono):
         """GET /api/entrada/bot?telefono=… → True si alguien del equipo ya
         escribió desde MedFiles (el bot se calla). Fail-open: cualquier error,
         timeout o config faltante → False."""
+        self._coord_nombre = ''
         base, clave = self._medfiles_cfg()
         tel = self._tel_valido(telefono)
         if not clave or not tel:
@@ -2653,6 +2666,7 @@ class BrainCX:
             with urllib.request.urlopen(req, timeout=3) as r:
                 data = json.loads(r.read() or b'{}')
             pausado = bool((data or {}).get('pausado'))
+            self._coord_nombre = ((data or {}).get('coordinadora') or '').strip()   # 4-dic: el bot la nombra
             print(f"[CX] medfiles pausado={pausado} tel={tel}", flush=True)
             return pausado
         except Exception as e:
@@ -3330,6 +3344,7 @@ class BrainCX:
         self._ultimo_lead_ok = bool(_resp.get('ok'))
         # WhatsApp de la asesora asignada (se configura en MedFiles → Configuración → Equipo);
         # si no tiene, el de ASESORA_MEDFILES_TEL.
+        self._coord_recien = '' if _resp.get('ya_compro') else ((_resp.get('asesora') or {}).get('nombre') or '').strip().split(' ')[0]
         _tel_mf = re.sub(r'[^\d]', '', str(((_resp.get('asesora') or {}).get('whatsapp')) or ''))
         if _tel_mf:
             asesora_tel = _tel_mf
@@ -3930,6 +3945,34 @@ class BrainCX:
                 _bloque_n = '\n'.join(f"{k}: {v}" for k, v in _f_n.items() if v)
                 self._save_message(sender_id, sender_name, reply + '\n\n<<<NOTIFY>>>\n' + _bloque_n + '\n<<<END>>>',
                                    'saliente', 'bot', canal=canal)
+                return reply
+
+        # ── PROMO 10 CUPOS en una conversación que ya venía (4-dic, caso Yadira): «estoy interesada en uno de los 10 cupos»
+        # cuando ya había escrito antes → antes recibía la respuesta general; ahora va el menú de la promo (o la imagen si dijo cuál)
+        if not _is_first_time and _promo_activa():
+            _bots_pc = [m.get('content') or '' for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str)]
+            _txp = _sin_tildes(text or '')
+            if (any(kw in _txp for kw in _PAUTA_MAMO_KW) and not any('<<<NOTIFY' in b for b in _bots_pc)
+                    and _promo_de_historial(history) is None
+                    and not any(_PROMO_MARCA_IMG in b or any(q in b for q in _PROMO_PREGUNTAS) for b in _bots_pc[-6:])):
+                print(f"[CX] PROMO 10 CUPOS (conversación abierta) → {sender_id}: {text[:60]!r}", flush=True)
+                self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
+                _el_pc = _promo_eleccion(text)
+                if _el_pc:
+                    _proc_pc = ' y '.join(_el_pc) if isinstance(_el_pc, list) else _el_pc
+                    _cel_pc = bool(getattr(self, '_es_lid', False) and not self._numero_lid(history, text)) \
+                        or (self._es_canal_instagram(canal) and not self._tel_escrito(history, text))
+                    reply = self._enviar_promo(sender_id, canal,
+                                               "¡Sí! 💙 Por lo que queda del año tenemos *10 cupos con precio especial* ✨ para las personas que "
+                                               "*tengan indicación y cumplan los requisitos*.\n\nMira tu cupo 👇",
+                                               _promo_lista(_el_pc), self._promo_pedido_datos(_proc_pc, _cel_pc), send)
+                else:
+                    reply = '¡Sí!' + PROMO_BIENVENIDA.split('¡Sí!', 1)[1]
+                    if send:
+                        _client = self.instagram if canal.startswith('instagram') else self.whapi
+                        try: _client.send_text(sender_id, reply)
+                        except Exception as _e: print(f"[CX] promo (conv abierta) err: {_e}", flush=True)
+                self._save_message(sender_id, sender_name, reply, 'saliente', 'bot', canal=canal)
                 return reply
 
         # ── PROMO 10 CUPOS: pregunta precio → se le da el precio especial de la imagen (cambio del Dr., 23-nov;
@@ -4857,9 +4900,11 @@ class BrainCX:
             user_facing = agregar_usd(user_facing)
         if user_facing and self._es_canal_instagram(canal):
             user_facing = ajustar_instagram(user_facing, tiktok=getattr(self, '_red', 'instagram') != 'instagram')
+        if user_facing:
+            user_facing = self._con_coordinadora(user_facing)
         _visible = user_facing
         if user_facing and _ingles:
-            _visible = self._traducir_en(user_facing, text, history)
+            _visible = self._con_coordinadora(self._traducir_en(user_facing, text, history))
         if user_facing:
             if send:
                 print(f"[CX] sending reply len={len(_visible)} via canal={canal} to={sender_id}", flush=True)
@@ -4909,8 +4954,21 @@ class BrainCX:
             elif tiene_asesora:
                 print(f"[CX] NOTIFY omitido para {sender_id} — lead ya tiene asesora asignada (regla C)", flush=True)
             else:
+                self._coord_recien = ''
                 self._notify_lead(fields, sender_id, canal=canal,
                                   history=history, ultimo_bot=user_facing)
+                # 4-dic (Dr.): que sepa el nombre de la coordinadora que le tocó
+                _cn = getattr(self, '_coord_recien', '')
+                if _cn and send:
+                    _linea = (f"👩‍💼 Your patient coordinator is *{_cn}* 💙" if _ingles
+                              else f"👩‍💼 Tu coordinadora de cirugía plástica es *{_cn}* 💙")
+                    try:
+                        time.sleep(1.2)
+                        _cli = self.instagram if canal.startswith('instagram') else self.whapi
+                        _cli.send_text(sender_id, _linea)
+                        self._save_message(sender_id, sender_name, _linea, 'saliente', 'bot', canal=canal)
+                    except Exception as _e:
+                        print(f"[CX] linea coordinadora err: {_e}", flush=True)
 
         # El lead ya se creó en un mensaje anterior: lo nuevo (ciudad, correo, número real) se agrega en MedFiles
         if not notify and any(m.get('role') == 'assistant' and isinstance(m.get('content'), str) and '<<<NOTIFY>>>' in m['content']

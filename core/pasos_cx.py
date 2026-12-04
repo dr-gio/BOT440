@@ -276,7 +276,7 @@ def decidir_paso(history, texto):
     bots = _textos_bot(history)
     t = texto or ''
     todo = '\n'.join(bots)
-    datos_dados = bool(re.search(r'ya eres parte de #labelleza440|<<<NOTIFY|(asesora|coordinadora)[^\n]{0,30}ya tiene tus datos', todo, re.I))
+    datos_dados = bool(re.search(r'ya eres parte de #labelleza440|<<<NOTIFY|(asesora|coordinadora)[^\n]{0,50}ya tiene tus datos', todo, re.I))
     # Reclamo (28-nov, Dr.): también en el PRIMER mensaje (antes salía la bienvenida con precios, caso @titinas1111
     # «me programaron una valoración y no me la han hecho»). Cita/valoración que no se hizo → se piden datos para buscarla.
     if RE_RECLAMO.search(t):
@@ -387,10 +387,15 @@ def _quitar_cierres(texto):
     texto = texto.split('¿Tienes alguna *pregunta o duda*')[0]
     texto = texto.split('Tu siguiente paso puede ser')[0]
     lineas = texto.rstrip().split('\n')
+    original = list(lineas)
     while lineas and (not lineas[-1].strip()
                       or '?' in lineas[-1]
                       or re.search(r'(1️⃣|2️⃣|✅\s*\*?(asesor|valoraci)|resp[oó]ndeme|siguiente paso)', lineas[-1], re.I)):
         lineas.pop()
+    # 4-dic (caso Viviana): si la respuesta ERA la pregunta («¿Cuál procedimiento te interesa?»), no se borra todo
+    resto = re.sub(r'[^\wáéíóúñ]', '', '\n'.join(lineas), flags=re.I)
+    if len(resto) < 60 and any('?' in l for l in original[len(lineas):]):
+        return '\n'.join(original).rstrip()
     return '\n'.join(lineas).rstrip()
 
 
@@ -445,8 +450,9 @@ def _cierre(cuerpo, history, mensaje):
     """Cierre del mensaje: menú si pide avanzar, corto si el bloque acaba de salir, completo si no."""
     from core.brain_cx import CIERRE_DUDAS
     # Ya dejó sus datos: no se le vuelven a ofrecer las opciones
-    if re.search(r'<<<NOTIFY|ya eres parte de #labelleza440|(asesora|coordinadora)[^\n]{0,30}ya tiene tus datos', '\n'.join(_textos_bot(history)), re.I):
-        return CIERRE_POST
+    if re.search(r'<<<NOTIFY|ya eres parte de #labelleza440|(asesora|coordinadora)[^\n]{0,50}ya tiene tus datos', '\n'.join(_textos_bot(history)), re.I):
+        # Si el mensaje termina preguntándole algo, no se le pega el recordatorio (queda raro después de una pregunta)
+        return '' if cuerpo.rstrip().endswith('?') else CIERRE_POST
     if cuerpo.rstrip().endswith(':') or _pide_siguiente_paso(mensaje):
         return MENU_OPCIONES
     # Mandó un audio, foto o video y el bloque acaba de salir: cierre corto (a Rafael le salió 3 veces seguidas)
@@ -522,7 +528,7 @@ def aplicar_paso(texto, paso, history, mensaje):
     if p not in ('recomendar', 'procedimiento', 'duda'):
         return texto
     # Mensajes que tienen su propio cierre aprobado: no se tocan
-    if re.search(r'(nombre completo|<<<NOTIFY|ya eres parte de #labelleza440|urgencias|l[ií]nea de emergencia|(asesora|coordinadora)[^\n]{0,30}ya tiene tus datos)', texto, re.I):
+    if re.search(r'(nombre completo|<<<NOTIFY|ya eres parte de #labelleza440|urgencias|l[ií]nea de emergencia|(asesora|coordinadora)[^\n]{0,50}ya tiene tus datos)', texto, re.I):
         return texto
     tiene_ficha = 'Por lo general es ideal para ti si' in texto
     # Describió algo y la IA reconoció el procedimiento (ej. "tetillas" → ginecomastia): va la ficha aprobada

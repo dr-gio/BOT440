@@ -47,8 +47,11 @@ class ZernioWAClient:
         conv = self._conv(to)
         if not conv:
             return {'error': 'sin_conversacion'}
-        return self._post(f'/inbox/conversations/{conv}/messages',
-                          {'accountId': self.account, 'message': caption or '', 'attachments': [{'type': 'image', 'url': url}]})
+        # 4-dic: Zernio pide attachmentUrl + attachmentType (con «attachments» la imagen no salía)
+        body = {'accountId': self.account, 'attachmentUrl': url, 'attachmentType': 'image'}
+        if caption:
+            body['message'] = caption
+        return self._post(f'/inbox/conversations/{conv}/messages', body)
 
     def send_template(self, to, nombre, idioma='es', variables=None):
         r = self._post('/inbox/conversations', {'accountId': self.account, 'participantId': self._num(to),
