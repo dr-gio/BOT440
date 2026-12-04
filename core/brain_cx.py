@@ -185,6 +185,11 @@ def _promo_eleccion(texto):
     return _PROMO_LIPO if lipo else _PROMO_MAMO if mamo else None
 
 
+_RE_ABONAR = re.compile(r'(ir|irla|irlo|voy|puedo|podria|se puede|uno puede)\s+(\w+\s+){0,2}(pagando|abonando)|abon(ar|o|os|ando)\b|'
+                        r'pagar(la|lo)? (por partes|a cuotas|en cuotas|poco a poco|de a poco|mensual)|por cuotas|en cuotas|'
+                        r'separar (la )?fecha|plan de (pagos?|abonos?|ahorro)|ahorrar para|ir ahorrando', re.I)
+
+
 def _promo_de_historial(history):
     """Si la conversación es de la promo de los cupos: la(s) cirugía(s) que escogió ('' si aún no escoge); None si no."""
     bots = [m.get('content') or '' for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str)]
@@ -567,7 +572,13 @@ La consulta es independiente del valor de la cirugía.
   pesos y NUNCA escribas dólares tú: el sistema agrega los dólares al lado.
 
 Cuando das un valor "desde", el sistema agrega solo una línea de
-financiación con Finanmed: NO la escribas tú.
+financiación (Planifica tu cirugía + Finanmed): NO la escribas tú.
+PLAN «PLANIFICA TU CIRUGÍA» (4-dic-2026): plan propio de la clínica para
+IR PAGANDO la cirugía: separa su fecha y va *abonando a su ritmo* hasta antes
+de la cirugía, sin créditos ni estudios. Aplican términos y condiciones que
+le explica su coordinadora de cirugía plástica (NO inventes montos, abono
+mínimo, plazos ni fechas). NO aplica para la promo de los 10 cupos (la promo
+es para operarse ya): con la promo solo Finanmed.
 Financiación: si preguntan → "Sí, tenemos planes de financiación 💙
 nuestra coordinadora de cirugía plástica te explica las opciones en tu asesoría virtual gratuita 😊"
 Si dice "no me alcanza" / "es mucho": menciona los planes de financiación
@@ -4672,6 +4683,22 @@ class BrainCX:
         _paso['instagram'] = self._es_canal_instagram(canal)
         print(f"[CX] paso={_paso}", flush=True)
         paciente_ctx += instruccion_paso(_paso)
+        # (4-dic, Dr.) Pregunta por ir pagando / abonar → plan «Planifica tu cirugía» (no en la promo de 10 cupos)
+        if _RE_ABONAR.search(_sin_tildes(text or '')):
+            if _promo_de_historial(history) is not None:
+                paciente_ctx += ("\n\n[Pregunta si puede IR PAGANDO / ABONAR. Está en la PROMO de los 10 cupos: dile con "
+                                 "cariño que el *precio especial de los 10 cupos* es para operarse ya, por eso no aplica el plan "
+                                 "de abonos; que sí puede *financiarla con Finanmed* (sujeto a estudio de crédito) y que su "
+                                 "coordinadora le explica las formas de pago. Y que si prefiere operarse más adelante, existe el "
+                                 "plan *Planifica tu cirugía* para ir abonando, con el precio normal. Corto.]")
+            else:
+                paciente_ctx += ("\n\n[Pregunta si puede IR PAGANDO / ABONAR: dile «¡Claro que sí! 💙» y explícale el plan "
+                                 "*Planifica tu cirugía*: separa su fecha y va *abonando a su ritmo* hasta antes de su cirugía, "
+                                 "sin créditos ni estudios 🙌 Aplican términos y condiciones, que su coordinadora de cirugía "
+                                 "plástica le explica en su *asesoría virtual gratuita* 💻. Menciona también que puede "
+                                 "*financiar con Finanmed* (créditos de 24 a 72 meses, sujetos a estudio). No inventes montos, "
+                                 "abono mínimo ni plazos. Corto.]")
+            print(f"[CX] {sender_id}: pregunta por abonos → Planifica tu cirugía", flush=True)
         if _paso.get('paso') == 'reclamo' and _paso.get('datos_dados') and not self._es_canal_instagram(canal):
             self._recordar_asesora(sender_id, text)
         elif _paso.get('paso') == 'reclamo':

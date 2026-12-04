@@ -90,8 +90,12 @@ RE_FOTOS = re.compile(r'\b(fotos?|fotitos|im[aá]genes|antes y despu[eé]s|casos
                       r'(ver|ense[ñn]ar|mostrar|muestr\w*|tienes?|tiene) (unos |algunos |los |sus |de )?(resultados|trabajos|casos))\b', re.I)
 RE_FOTOS_PROPIAS = re.compile(r'(te|les?) (env[ií]o|mando|paso|comparto|adjunto)|enviar(te|les)? (mis|unas|las)|mis fotos|\[(IMAGEN|MEDIA)\]', re.I)
 FOTOS_CON_FICHA = "📸 Aquí te dejo algunos *resultados reales* del Dr. Gio para que vayas viendo 👇"
-FINANCIACION = ("💳 Y si lo necesitas, puedes *financiar tu cirugía con Finanmed*: créditos de 24 a 72 meses "
-                "con cuota fija (sujetos a su estudio).")
+FINANCIACION_FINANMED = ("💳 Y si lo necesitas, puedes *financiar tu cirugía con Finanmed*: créditos de 24 a 72 meses "
+                         "con cuota fija (sujetos a su estudio).")
+# (4-dic, Dr.) Plan propio de abonos «Planifica tu cirugía» — NO aplica para la promo de los 10 cupos
+FINANCIACION = ("💳 Puedes pagarla con nuestro plan *Planifica tu cirugía*: separas tu fecha y vas *abonando a tu ritmo* "
+                "hasta antes de tu cirugía, sin créditos (aplican términos y condiciones). Y si prefieres, también puedes "
+                "*financiarla con Finanmed*: créditos de 24 a 72 meses con cuota fija (sujetos a su estudio).")
 
 
 def pide_fotos(t):
@@ -557,7 +561,8 @@ def aplicar_paso(texto, paso, history, mensaje):
     previos = '\n'.join(_textos_bot(history))
     # Preguntó el precio y se le dio un valor: una línea de financiación (una sola vez por conversación)
     if pide_precio(mensaje) and re.search(r'\$\s?\d', cuerpo) and 'Finanmed' not in cuerpo and 'Finanmed' not in previos:
-        cuerpo += '\n\n' + FINANCIACION
+        _es_promo = re.search(r'10 cupos|precio especial', cuerpo + previos, re.I)
+        cuerpo += '\n\n' + (FINANCIACION_FINANMED if _es_promo else FINANCIACION)
     # Se mostró la ficha de un procedimiento con fotos en MedFiles: van 2 fotos de resultados después de la
     # información y antes del cierre (una sola vez por procedimiento). Si no hay fotos, process() quita la línea.
     if 'Por lo general es ideal para ti si' in cuerpo:
