@@ -976,7 +976,7 @@ CIERRE_PASO_CORTO = ("¿Tienes otra duda? 😊 Cuando quieras damos el siguiente
                      "2️⃣ *Valoración con el Dr. Gio* 👨‍⚕️ (presencial *$250.000* · virtual *$160.000*)\n\n"
                      "Respóndeme *1* o *2* 😊")
 # (4-dic) Cierre conversacional, alternando con el menú: invita al siguiente paso sin repetir la lista
-CIERRE_SUAVE = "Cuando quieras, te agendo tu *asesoría virtual gratuita* 💻 ¿Qué más te gustaría saber? 😊"
+CIERRE_SUAVE = "Cuando quieras, te agendo tu *asesoría virtual gratuita* 💻 o tu *valoración con el Dr. Gio* 👨‍⚕️ (presencial o virtual). ¿Qué más te gustaría saber? 😊"
 BIENVENIDA_PREGUNTA = "Cuéntame, ¿qué procedimiento te interesa o qué te gustaría mejorar? 😊"
 # Separa la respuesta en dos mensajes de WhatsApp (bienvenida / información) para que no quede un bloque enorme
 PARTE = "\n\n<<<PARTE>>>\n\n"
