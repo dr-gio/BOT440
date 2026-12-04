@@ -107,7 +107,8 @@ def _promo_lista(eleccion):
 
 _NO_NOMBRE = re.compile(r'\b(quiero|cuanto|cuesta|precio|valor|hola|buen[oa]s?|gracias|como|donde|cuando|info|informacion|'
                         r'cupos?|si|no|ok|listo|dale|claro|bien|vale|pago|tengo|soy de|vivo|necesito|puedo|me interesa|'
-                        r'ya|que|cual|porque|por que|las dos|ambas|uno|dos|millones?|mil|pesos|pero|audio|foto|imagen)\b'
+                        r'ya|que|cual|porque|por que|las dos|ambas|uno|dos|millones?|mil|pesos|pero|audio|foto|imagen|'
+                        r'ano|otro|otra|despues|luego|mes|meses|semana|bebe|hij[oa]s?|tiempo|ahora|momento|manana|tambien|todavia|aun)\b'
                         # (25-nov) nacionalidades: «Soy mexicana» no es un nombre
                         r'|\b(mexican[oa]s?|colombian[oa]s?|venezolan[oa]s?|panamen[oa]s?|peruan[oa]s?|ecuatorian[oa]s?|chilen[oa]s?|'
                         r'argentin[oa]s?|espanol[a]?|american[oa]s?|estadounidense|dominican[oa]s?|costarricense|cuban[oa]s?|'
@@ -136,7 +137,8 @@ def _nombre_promo(texto):
     if _NO_NOMBRE.search(_sin_tildes(cand)):
         return None
     # La primera palabra no puede ser una palabra suelta del chat («De», «En», «Mis»…); «de la Rosa» en medio sí vale
-    if _sin_tildes(pal[0]).lower() in ('de', 'del', 'la', 'el', 'en', 'por', 'mis', 'mas', 'yo', 'mama', 'para', 'con', 'un', 'una'):
+    if len(pal[0].strip('.')) < 2 or _sin_tildes(pal[0]).lower() in ('de', 'del', 'la', 'el', 'en', 'por', 'mis', 'mas', 'yo', 'mama', 'para', 'con', 'un', 'una',
+                                                                   'y', 'o', 'e', 'pues', 'entonces', 'osea', 'es'):
         return None
     return (' '.join(w[:1].upper() + w[1:].lower() for w in pal), em.group(0) if em else '', ', '.join(partes[1:]))
 
