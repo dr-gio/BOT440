@@ -1745,6 +1745,20 @@ class BrainCX:
             print(f"[CX] check entrante nuevo error (sigue): {e}", flush=True)
             return False
 
+    def _ultimo_saliente(self, sender_id, canal):
+        """Último mensaje que le mandó el bot (para darle contexto a la transcripción de un audio)."""
+        if not self.sb_url or not self.sb_key:
+            return ''
+        params = (f'contacto_telefono=eq.{urllib.parse.quote(sender_id)}&canal=eq.{urllib.parse.quote(canal)}'
+                  f'&direccion=eq.saliente&select=mensaje&order=created_at.desc&limit=1')
+        try:
+            req = urllib.request.Request(f'{self.sb_url}/rest/v1/conversaciones_440?{params}', headers=self._sb_headers(), method='GET')
+            with urllib.request.urlopen(req, timeout=5) as r:
+                filas = json.loads(r.read()) or []
+            return re.sub(r'<<<.*?>>>', ' ', (filas[0].get('mensaje') or '') if filas else '', flags=re.S)[:700]
+        except Exception:
+            return ''
+
     def _load_history(self, sender_id, canal='cirugia'):
         if not self.sb_url or not self.sb_key:
             return []
@@ -3835,7 +3849,7 @@ class BrainCX:
         if (text or '').strip() == '[AUDIO]' and media_url:
             try:
                 from core.transcribir import transcribir_audio
-                _t = transcribir_audio(media_url)
+                _t = transcribir_audio(media_url, contexto=self._ultimo_saliente(sender_id, canal))
             except Exception as _e:
                 _t = None
                 print(f"[CX] transcribir err: {_e}", flush=True)
@@ -4592,12 +4606,21 @@ class BrainCX:
                                            "respuesta anterior. Responde SOLO lo nuevo de este mensaje en 1 o 2 frases, sin repetir "
                                            "lo que ya dijiste y sin volver a invitar a la asesoría o a la valoración.)")
 
+        # (6-dic, caso Olaris: el audio dijo «Laris» y se transcribió «Rodrigo»; «tengo la piel floja» salió «El tiempo va»)
+        if getattr(self, '_vino_audio', False) and history and history[-1].get('role') == 'user' \
+                and isinstance(history[-1].get('content'), str):
+            history[-1]['content'] += ("\n\n(Nota interna, no la repitas: este mensaje es la transcripción automática de una nota "
+                                       "de voz y puede traer palabras o nombres mal entendidos. NO llames a la persona por un nombre "
+                                       "que salga de un audio. Si lo transcrito no tiene sentido con lo que venían hablando o con tu "
+                                       "última pregunta, NO supongas: dile con amabilidad que no le entendiste bien el audio y pídele "
+                                       "que te lo repita o te lo escriba.)")
+
         # Guardar / actualizar paciente. nombre se extrae de la conversación
         # cuando el bot acaba de pedirlo; sender_name (WhatsApp profile) solo
         # se usa como fallback y descartado si es emoji / sin letras.
         _email_m = re.search(
             r'[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}', text)
-        _nombre_real = (self._extract_name_from_turn(history, text)
+        _nombre_real = ((None if getattr(self, '_vino_audio', False) else self._extract_name_from_turn(history, text))
                         or self._safe_sender_name(sender_name))
         # Sexo: detectado de la conversación, o el ya guardado del paciente.
         _sexo = self._detect_sexo(history, text)
@@ -5215,6 +5238,13 @@ class BrainCX:
             user_facing = agregar_usd(user_facing)
         if user_facing and self._es_canal_instagram(canal):
             user_facing = ajustar_instagram(user_facing, tiktok=getattr(self, '_red', 'instagram') != 'instagram')
+        if user_facing and getattr(self, '_vino_audio', False):
+            _np2 = _nombre_promo(sender_name or '')
+            _perfil2 = (_np2[0].split()[0] if _np2 and _np2[0] else '').lower()
+            def _sin_nombre(m):
+                return m.group(0) if m.group(2).lower() == _perfil2 else f"{m.group(1)}!"
+            user_facing = re.sub(r'^(¡?(?:Hola|Holi|Qué gusto|Mucho gusto|Bienvenida|Bienvenido)),? ([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)(?: [A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?!',
+                                 _sin_nombre, user_facing, count=1)
         if user_facing:
             user_facing = self._con_coordinadora(user_facing)
         _visible = user_facing

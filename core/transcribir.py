@@ -18,7 +18,7 @@ _PISTA = ('Conversación de WhatsApp con un consultorio de cirugía plástica en
           'blefaroplastia, rinoplastia, valoración, asesoría, cotización, Dr. Gio.')
 
 
-def transcribir_audio(url, mime=None):
+def transcribir_audio(url, mime=None, contexto=''):
     clave = os.environ.get('OPENAI_API_KEY', '').strip()
     if not clave or not url:
         if not clave:
@@ -35,7 +35,9 @@ def transcribir_audio(url, mime=None):
                'audio/wav': 'wav', 'audio/webm': 'webm', 'audio/amr': 'ogg'}.get(ctype, 'ogg')
         borde = uuid.uuid4().hex
         partes = []
-        for k, v in (('model', MODELO), ('language', 'es'), ('prompt', _PISTA), ('response_format', 'json')):
+        # (6-dic) Con la última pregunta del bot la transcripción acierta más («tengo la piel floja» salía «El tiempo va»)
+        pista = _PISTA + (f' Lo último que le escribió el consultorio: «{contexto.strip()}»' if (contexto or '').strip() else '')
+        for k, v in (('model', MODELO), ('language', 'es'), ('prompt', pista), ('response_format', 'json')):
             partes.append(f'--{borde}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
         partes.append(f'--{borde}\r\nContent-Disposition: form-data; name="file"; filename="audio.{ext}"\r\n'
                       f'Content-Type: {ctype}\r\n\r\n'.encode() + data + b'\r\n')
