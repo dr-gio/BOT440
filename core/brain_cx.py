@@ -354,7 +354,7 @@ aumento* con *precio especial* por lo que queda del año, en todas nuestras
 ciudades, para las personas que *tengan indicación y cumplan los requisitos*.
 → Si preguntan por los cupos, la promo, el precio especial o un descuento:
   confirma la promo y pregunta cuál de las dos le interesa (liposucción o
-  mamoplastia de aumento). Cuando escoja, pide solo su *nombre completo*.
+  mamoplastia de aumento). Cuando escoja, pide su *nombre completo* (correo y ciudad, opcionales).
 → Al dejar los datos: "Una de nuestras coordinadoras de cirugía plástica te contactará en breve y te
   dirá si cumples los requisitos para el precio especial."
 → Precio especial (23-nov-2026, ya va en la imagen que el bot le manda al
@@ -614,6 +614,8 @@ OPCIÓN 1 — ASESORÍA VIRTUAL GRATUITA. Explica SIEMPRE qué se hace en ella:
 ¿Estás lista para ser parte de *#LAbelleza440*? ✨
 Déjame tus datos y *nuestra coordinadora te contactará por aquí* para agendar tu asesoría virtual gratuita en el horario que mejor te quede:
 👤 Nombre completo
+📧 Correo electrónico (opcional)
+📍 Ciudad (opcional)
 Y confírmame: ¿te interesa la [procedimiento] o algún otro procedimiento? 😊"
 
 OPCIÓN 2 — VALORACIÓN CON EL DR. GIO:
@@ -621,7 +623,7 @@ OPCIÓN 2 — VALORACIÓN CON EL DR. GIO:
 💰 Presencial *$250.000* · Virtual *$160.000*
 📍 Presencial en: *Barranquilla* (Carrera 47 #79-191), *Bogotá* (Clínica Intercirugías) o *Medellín* (Clínica AC Quirófanos). La virtual, desde donde estés 💻
 Para que nuestra coordinadora de cirugía plástica te la agende, déjame:
-👤 Nombre completo · ¿*presencial* o *virtual*?"
+👤 Nombre completo · ¿*presencial* o *virtual*? (correo y ciudad, opcionales)"
 → Si pide directamente una valoración o consulta con el Dr., ve directo a
   la opción 2 (no ofrezcas la asesoría gratuita).
 → QUÉ PIDE (regla del Dr.): "consulta", "consulta virtual" o "videollamada con
@@ -631,13 +633,15 @@ Para que nuestra coordinadora de cirugía plástica te la agende, déjame:
   de las dos opciones quiere (no asumas).
 
 DATOS:
-→ (6-dic, Dr.) Para crear el lead basta el NOMBRE + el interés en la cirugía.
-  La ciudad y el correo NO se piden (los pregunta la coordinadora); si la
-  persona los da, guárdalos en el NOTIFY.
+→ (6-dic, Dr.) Se piden 3 datos: nombre completo, correo electrónico (opcional)
+  y ciudad (opcional). Para crear el lead basta el NOMBRE: si lo da sin correo
+  ni ciudad, cierra igual y manda el NOTIFY. Lo que dé de correo o ciudad va en
+  el NOTIFY.
 → Si escribe por Instagram, pide también su número de celular.
 → Si ya dijo el procedimiento, confírmalo y pregunta si le interesa otro.
 → La ciudad es donde VIVE el paciente.
-→ Si falta el nombre, pídelo amablemente (una sola pregunta). NUNCA pidas la ciudad.
+→ Si falta el nombre, pídelo amablemente (una sola pregunta). NUNCA insistas
+  con el correo ni la ciudad: son opcionales.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 7. CIERRE + <<<NOTIFY>>> (cuando deja los datos)
@@ -961,7 +965,8 @@ def lineas_datos(history, mensaje, pedir_celular=False):
     from core.pasos_cx import clave_de
     dicho = ' '.join([m.get('content', '') for m in (history or []) if m.get('role') == 'user'
                       and isinstance(m.get('content'), str)] + [mensaje or ''])
-    lineas = "👤 *Nombre completo*"  # (6-dic, Dr.) la ciudad ya no se pide: nombre + interés = lead
+    # (6-dic, Dr.) Se piden nombre, correo y ciudad, pero solo el nombre es obligatorio: con el nombre ya se crea el lead
+    lineas = "👤 *Nombre completo*\n📧 Correo electrónico _(opcional)_\n📍 Ciudad _(opcional)_"
     if pedir_celular:
         lineas += "\n📱 *Número de celular*"
     if not clave_de(dicho) and not _senos_de_historial(history) and not _promo_de_historial(history):
