@@ -1738,7 +1738,8 @@ class BrainCX:
                 filas = json.loads(r.read()) or []
             _guardado = (filas[0].get('mensaje') or '').strip() if filas else ''
             # (4-dic) si se corrigió la ortografía, en la base quedó lo que escribió la persona: se compara con ambos
-            _validos = {(texto or '').strip(), (getattr(self, '_txt_original', None) or '').strip()}
+            _validos = {(texto or '').strip(), (getattr(self, '_txt_original', None) or '').strip(),
+                        (getattr(self, '_entrante_guardado', None) or '').strip()}
             return bool(filas) and _guardado not in _validos
         except Exception as e:
             print(f"[CX] check entrante nuevo error (sigue): {e}", flush=True)
@@ -1830,6 +1831,10 @@ class BrainCX:
                 body['mensaje'] = '[Imagen]'
             self._in_media_url = None  # consumido
             self._in_media_caption = None
+        if direccion == 'entrante':
+            # (6-dic) lo que quedó guardado (🎤 transcripción, pie de foto, [Imagen]) para que
+            # _hay_entrante_mas_nuevo no lo confunda con «llegó otro mensaje» y deje sin respuesta.
+            self._entrante_guardado = body['mensaje']
         headers = self._sb_headers()
         headers['Prefer'] = 'return=minimal'
         try:
