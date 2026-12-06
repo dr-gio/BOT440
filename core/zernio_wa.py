@@ -53,6 +53,13 @@ class ZernioWAClient:
             body['message'] = caption
         return self._post(f'/inbox/conversations/{conv}/messages', body)
 
+    def send_audio(self, to, url):
+        # (6-dic) Nota de voz (ogg/opus) — respuesta en modo espejo cuando la persona mandó audio (core/voz.py)
+        conv = self._conv(to)
+        if not conv:
+            return {'error': 'sin_conversacion'}
+        return self._post(f'/inbox/conversations/{conv}/messages', {'accountId': self.account, 'attachmentUrl': url, 'attachmentType': 'audio'})
+
     def send_template(self, to, nombre, idioma='es', variables=None):
         r = self._post('/inbox/conversations', {'accountId': self.account, 'participantId': self._num(to),
                                                 'templateName': nombre, 'templateLanguage': idioma,

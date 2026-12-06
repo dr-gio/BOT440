@@ -3831,6 +3831,7 @@ class BrainCX:
         print(f"[CX] canal={canal!r} send={send} cuenta={cuenta_receptora!r} {sender_id}: {text[:60]!r}", flush=True)
         # (6-dic, Dr.) Nota de voz: se pasa a texto (core/transcribir) y el bot contesta como si la hubiera escrito.
         # En MedFiles queda el audio con su transcripción («🎤 …»). Si no se puede transcribir, sigue como [AUDIO].
+        self._vino_audio = False
         if (text or '').strip() == '[AUDIO]' and media_url:
             try:
                 from core.transcribir import transcribir_audio
@@ -3841,6 +3842,7 @@ class BrainCX:
             if _t:
                 text = _t
                 self._in_media_caption = f"🎤 {_t}"
+                self._vino_audio = True
         # 4-dic (Dr.): palabras de cirugía mal escritas se leen por cómo suenan («cenos» → senos, «sirugia» → cirugía).
         # El bot trabaja con el texto corregido; en MedFiles se guarda lo que escribió la persona (ver _save_message)
         self._txt_original, self._txt_corregido = text, None
@@ -5223,6 +5225,18 @@ class BrainCX:
                 print(f"[CX] sending reply len={len(_visible)} via canal={canal} to={sender_id}", flush=True)
                 client = self.instagram if canal.startswith('instagram') else self.whapi
                 partes = [x.strip() for x in _visible.split('<<<PARTE>>>') if x.strip()]
+                # (6-dic, Dr.) Modo espejo: si mandó audio, primero una nota de voz corta; el texto completo sale igual debajo
+                if getattr(self, '_vino_audio', False) and not canal.startswith('instagram') and hasattr(client, 'send_audio'):
+                    try:
+                        from core import voz
+                        if voz.habilitada(sender_id):
+                            _url_voz, _ = voz.nota_de_voz(_visible, self.api_key)
+                            if _url_voz:
+                                _rv = client.send_audio(sender_id, _url_voz)
+                                print(f"[CX] nota de voz enviada: {_rv if isinstance(_rv, dict) and 'error' in _rv else 'OK'}", flush=True)
+                                time.sleep(1.5)
+                    except Exception as _e:
+                        print(f"[CX] voz err (sigue con texto): {_e}", flush=True)
                 for _k, _parte in enumerate(partes[:-1]):
                     try: client.send_text(sender_id, _parte)
                     except Exception as e: print(f"[CX] parte send err: {e}", flush=True)
