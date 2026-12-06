@@ -20,9 +20,12 @@ import urllib.request
 import uuid
 
 _TEL_DR = '573003863910'
-_INSTRUCCIONES = ('Habla en español de Colombia, con acento costeño suave de Barranquilla. Eres una coordinadora de un '
-                  'consultorio de cirugía plástica: cálida, cercana, tranquila y segura. Ritmo ágil, un poco más rápido que lo normal, como '
-                  'una nota de voz de WhatsApp entre conocidas; sin sonar a locutora ni a robot. Pronuncia «Dr. Gio» como «doctor Yío».')
+_INSTRUCCIONES = ('Idioma: español de Colombia, acento costeño suave de Barranquilla.\n'
+                  'Voz: grave, íntima y expresiva, como quien habla cerquita al oído; con presencia y emoción contenida, segura.\n'
+                  'Tono: cálido y cercano, de coordinadora de un consultorio de cirugía plástica que genera confianza. Nada de misterio ni tensión.\n'
+                  'Ritmo: ágil, un poco más rápido que lo normal, como una nota de voz de WhatsApp; pausas cortas solo para dar énfasis.\n'
+                  'Énfasis: resalta suavemente lo importante (el nombre de la persona, «tu valoración», «el doctor Gio»). '
+                  'Pronuncia «Gio» como «Yío».')
 
 
 def habilitada(telefono):
