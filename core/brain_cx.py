@@ -5229,7 +5229,15 @@ class BrainCX:
                 if getattr(self, '_vino_audio', False) and not canal.startswith('instagram') and hasattr(client, 'send_audio'):
                     try:
                         from core import voz
-                        if voz.habilitada(sender_id):
+                        _comp = voz.voces_comparar(sender_id)
+                        if _comp:
+                            # Prueba del Dr.: la misma respuesta en varias voces, cada una con su nombre
+                            for _v, _u in voz.notas_comparar(_visible, self.api_key, text, _comp):
+                                client.send_text(sender_id, f"🎙️ Voz: *{_v.capitalize()}*")
+                                time.sleep(0.8)
+                                client.send_audio(sender_id, _u)
+                                time.sleep(1.5)
+                        elif voz.habilitada(sender_id):
                             _url_voz, _ = voz.nota_de_voz(_visible, self.api_key, text)
                             if _url_voz:
                                 _rv = client.send_audio(sender_id, _url_voz)

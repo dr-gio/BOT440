@@ -69,11 +69,11 @@ def guion_hablado(texto, anthropic_key, pregunta=''):
     return guion or None
 
 
-def sintetizar(guion):
+def sintetizar(guion, voz=None):
     clave = os.environ.get('OPENAI_API_KEY', '').strip()
     if not clave or not guion:
         return None
-    payload = json.dumps({'model': os.environ.get('VOZ_MODELO', 'gpt-4o-mini-tts'), 'voice': os.environ.get('VOZ_OPENAI', 'marin'),
+    payload = json.dumps({'model': os.environ.get('VOZ_MODELO', 'gpt-4o-mini-tts'), 'voice': voz or os.environ.get('VOZ_OPENAI', 'marin'),
                           'input': guion, 'instructions': _INSTRUCCIONES, 'response_format': 'opus'}).encode()
     req = urllib.request.Request('https://api.openai.com/v1/audio/speech', data=payload, method='POST', headers={
         'Authorization': f'Bearer {clave}', 'Content-Type': 'application/json'})
@@ -112,3 +112,28 @@ def nota_de_voz(texto, anthropic_key, pregunta=''):
     except Exception as e:
         print(f'[VOZ] error: {e}', flush=True)
     return None, None
+
+
+def voces_comparar(telefono):
+    """(6-dic) Solo en modo prueba: voces a comparar, cada una en su nota de voz (VOZ_COMPARAR=marin,shimmer). [] = una sola."""
+    if os.environ.get('VOZ_ESPEJO', 'prueba').strip().lower() != 'prueba' or not habilitada(telefono):
+        return []
+    return [v.strip() for v in os.environ.get('VOZ_COMPARAR', 'marin,shimmer').split(',') if v.strip()]
+
+
+def notas_comparar(texto, anthropic_key, pregunta, voces):
+    """Mismo guion en varias voces → [(voz, url)]."""
+    salida = []
+    try:
+        guion = guion_hablado(texto, anthropic_key, pregunta)
+        print(f'[VOZ] comparar {voces} guion={guion!r}', flush=True)
+        for v in voces:
+            try:
+                url = subir(sintetizar(guion, v))
+                if url:
+                    salida.append((v, url))
+            except Exception as e:
+                print(f'[VOZ] {v} error: {e}', flush=True)
+    except Exception as e:
+        print(f'[VOZ] comparar error: {e}', flush=True)
+    return salida
