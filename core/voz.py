@@ -9,7 +9,7 @@ Respuesta en nota de voz SOLO cuando la persona mandó un audio (modo espejo).
 Control con variables de Vercel (sin ellas queda en prueba solo para el Dr.):
   VOZ_ESPEJO = off | prueba | on        (por defecto: prueba)
   VOZ_TELEFONOS = 57300...,57...        (números que la reciben en modo prueba; por defecto el del Dr.)
-  VOZ_OPENAI = nova                     (voz de OpenAI; se prueban en openai.fm)
+  VOZ_OPENAI = marin                    (voz de OpenAI; se prueban en openai.fm)
 Best-effort: si algo falla devuelve None y el bot sigue solo con el texto.
 """
 import json
@@ -20,7 +20,8 @@ import urllib.request
 import uuid
 
 _TEL_DR = '573003863910'
-_INSTRUCCIONES = ('Idioma: español de Colombia, acento costeño suave de Barranquilla.\n'
+_INSTRUCCIONES = ('Idioma: español con acento mexicano neutro y natural (de Ciudad de México, suave, sin exagerar ni caricaturizar). '
+                  'Usa «tú», nunca voseo.\n'
                   'Voz: dramática y cautivadora: grave, susurrada e íntima, como quien cuenta algo especial cerquita al oído; '
                   'intensa pero contenida, con presencia y mucha expresión.\n'
                   'Tono: cálido, seguro y envolvente, de coordinadora de un consultorio de cirugía plástica; dramático sin sonar a misterio ni a miedo.\n'
@@ -72,7 +73,7 @@ def sintetizar(guion):
     clave = os.environ.get('OPENAI_API_KEY', '').strip()
     if not clave or not guion:
         return None
-    payload = json.dumps({'model': os.environ.get('VOZ_MODELO', 'gpt-4o-mini-tts'), 'voice': os.environ.get('VOZ_OPENAI', 'nova'),
+    payload = json.dumps({'model': os.environ.get('VOZ_MODELO', 'gpt-4o-mini-tts'), 'voice': os.environ.get('VOZ_OPENAI', 'marin'),
                           'input': guion, 'instructions': _INSTRUCCIONES, 'response_format': 'opus'}).encode()
     req = urllib.request.Request('https://api.openai.com/v1/audio/speech', data=payload, method='POST', headers={
         'Authorization': f'Bearer {clave}', 'Content-Type': 'application/json'})
