@@ -3824,6 +3824,18 @@ class BrainCX:
         self._in_media_tipo = media_tipo
         self._in_media_caption = media_caption
         print(f"[CX] canal={canal!r} send={send} cuenta={cuenta_receptora!r} {sender_id}: {text[:60]!r}", flush=True)
+        # (6-dic, Dr.) Nota de voz: se pasa a texto (core/transcribir) y el bot contesta como si la hubiera escrito.
+        # En MedFiles queda el audio con su transcripción («🎤 …»). Si no se puede transcribir, sigue como [AUDIO].
+        if (text or '').strip() == '[AUDIO]' and media_url:
+            try:
+                from core.transcribir import transcribir_audio
+                _t = transcribir_audio(media_url)
+            except Exception as _e:
+                _t = None
+                print(f"[CX] transcribir err: {_e}", flush=True)
+            if _t:
+                text = _t
+                self._in_media_caption = f"🎤 {_t}"
         # 4-dic (Dr.): palabras de cirugía mal escritas se leen por cómo suenan («cenos» → senos, «sirugia» → cirugía).
         # El bot trabaja con el texto corregido; en MedFiles se guarda lo que escribió la persona (ver _save_message)
         self._txt_original, self._txt_corregido = text, None
