@@ -118,7 +118,7 @@ def voces_comparar(telefono):
     """(6-dic) Solo en modo prueba: voces a comparar, cada una en su nota de voz (VOZ_COMPARAR=marin,shimmer). [] = una sola."""
     if os.environ.get('VOZ_ESPEJO', 'prueba').strip().lower() != 'prueba' or not habilitada(telefono):
         return []
-    return [v.strip() for v in os.environ.get('VOZ_COMPARAR', 'marin,shimmer').split(',') if v.strip()]
+    return [v.strip() for v in os.environ.get('VOZ_COMPARAR', '').split(',') if v.strip()]
 
 
 def notas_comparar(texto, anthropic_key, pregunta, voces):
