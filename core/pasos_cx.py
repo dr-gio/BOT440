@@ -83,7 +83,7 @@ VERIFICAR = ("¡Sí! 💙 El *Dr. Giovanni Fuentes* es *Cirujano Plástico, Est�
              "y toca *Consultar*: aparece como especialista en *Cirugía Plástica* (RETHUS CMC2017-222322).")
 
 RECORDAR_DATOS = ("Cuando quieras, déjame tus datos para que *nuestra coordinadora de cirugía plástica te contacte* 😊\n"
-                  "👤 *Nombre completo* · 📍 *Ciudad* · ✨ *Procedimiento de interés*")
+                  "👤 *Nombre completo* · ✨ *Procedimiento de interés*")
 
 # Fotos de resultados (4-nov): se mandan cuando las pide; con la ficha se ofrecen en una línea
 RE_FOTOS = re.compile(r'\b(fotos?|fotitos|im[aá]genes|antes y despu[eé]s|casos reales|resultados reales|'

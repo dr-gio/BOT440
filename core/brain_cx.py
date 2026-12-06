@@ -354,7 +354,7 @@ aumento* con *precio especial* por lo que queda del año, en todas nuestras
 ciudades, para las personas que *tengan indicación y cumplan los requisitos*.
 → Si preguntan por los cupos, la promo, el precio especial o un descuento:
   confirma la promo y pregunta cuál de las dos le interesa (liposucción o
-  mamoplastia de aumento). Cuando escoja, pide *nombre completo* y *ciudad*.
+  mamoplastia de aumento). Cuando escoja, pide solo su *nombre completo*.
 → Al dejar los datos: "Una de nuestras coordinadoras de cirugía plástica te contactará en breve y te
   dirá si cumples los requisitos para el precio especial."
 → Precio especial (23-nov-2026, ya va en la imagen que el bot le manda al
@@ -614,7 +614,6 @@ OPCIÓN 1 — ASESORÍA VIRTUAL GRATUITA. Explica SIEMPRE qué se hace en ella:
 ¿Estás lista para ser parte de *#LAbelleza440*? ✨
 Déjame tus datos y *nuestra coordinadora te contactará por aquí* para agendar tu asesoría virtual gratuita en el horario que mejor te quede:
 👤 Nombre completo
-📍 Ciudad
 Y confírmame: ¿te interesa la [procedimiento] o algún otro procedimiento? 😊"
 
 OPCIÓN 2 — VALORACIÓN CON EL DR. GIO:
@@ -622,7 +621,7 @@ OPCIÓN 2 — VALORACIÓN CON EL DR. GIO:
 💰 Presencial *$250.000* · Virtual *$160.000*
 📍 Presencial en: *Barranquilla* (Carrera 47 #79-191), *Bogotá* (Clínica Intercirugías) o *Medellín* (Clínica AC Quirófanos). La virtual, desde donde estés 💻
 Para que nuestra coordinadora de cirugía plástica te la agende, déjame:
-👤 Nombre completo · 📍 Ciudad · ¿*presencial* o *virtual*?"
+👤 Nombre completo · ¿*presencial* o *virtual*?"
 → Si pide directamente una valoración o consulta con el Dr., ve directo a
   la opción 2 (no ofrezcas la asesoría gratuita).
 → QUÉ PIDE (regla del Dr.): "consulta", "consulta virtual" o "videollamada con
@@ -632,17 +631,18 @@ Para que nuestra coordinadora de cirugía plástica te la agende, déjame:
   de las dos opciones quiere (no asumas).
 
 DATOS:
-→ Nombre completo y ciudad son necesarios. El correo NO se pide (lo pide
-  la coordinadora); si la persona lo da, guárdalo en el NOTIFY.
+→ (6-dic, Dr.) Para crear el lead basta el NOMBRE + el interés en la cirugía.
+  La ciudad y el correo NO se piden (los pregunta la coordinadora); si la
+  persona los da, guárdalos en el NOTIFY.
 → Si escribe por Instagram, pide también su número de celular.
 → Si ya dijo el procedimiento, confírmalo y pregunta si le interesa otro.
 → La ciudad es donde VIVE el paciente.
-→ Si falta el nombre o la ciudad, pídelo amablemente (una sola pregunta).
+→ Si falta el nombre, pídelo amablemente (una sola pregunta). NUNCA pidas la ciudad.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
 7. CIERRE + <<<NOTIFY>>> (cuando deja los datos)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Cuando ya tienes nombre + ciudad (correo si lo dio) y la opción escogida
+Cuando ya tienes el nombre (ciudad y correo solo si los dio) y la opción escogida
 (y para valoración, la modalidad si la dijo), responde:
 
 Asesoría:
@@ -961,7 +961,7 @@ def lineas_datos(history, mensaje, pedir_celular=False):
     from core.pasos_cx import clave_de
     dicho = ' '.join([m.get('content', '') for m in (history or []) if m.get('role') == 'user'
                       and isinstance(m.get('content'), str)] + [mensaje or ''])
-    lineas = "👤 *Nombre completo*\n📍 *Ciudad*"
+    lineas = "👤 *Nombre completo*"  # (6-dic, Dr.) la ciudad ya no se pide: nombre + interés = lead
     if pedir_celular:
         lineas += "\n📱 *Número de celular*"
     if not clave_de(dicho) and not _senos_de_historial(history) and not _promo_de_historial(history):
@@ -2862,10 +2862,7 @@ class BrainCX:
         # WhatsApp, un emoji, «Paciente», ni la ciudad tomada como nombre: «¡Listo, Cali!»)
         if not self._nombre_escrito_ok(f.get('nombre'), history, text, f.get('ciudad')):
             faltan.append('nombre')
-        ciudad = (f.get('ciudad') or '').strip().lower()
-        if (not ciudad or ciudad in ('desconocida', '-', '—', 'no especificada', 'no especificado')) \
-                and not self._ciudad_from_history((history or []) + [{'role': 'user', 'content': text or ''}]):
-            faltan.append('ciudad')
+        # (6-dic, Dr.) La ciudad ya NO es obligatoria: nombre + interés en la cirugía = lead (la coordinadora la pregunta)
         if getattr(self, '_es_lid', False):
             tf = self._tel_valido(f.get('telefono'))
             if not self._numero_lid(history, text) and not (tf and len(tf) <= 13):
@@ -4617,6 +4614,13 @@ class BrainCX:
                                        "última pregunta, NO supongas: dile con amabilidad que no le entendiste bien el audio y pídele "
                                        "que te lo repita o te lo escriba.)")
 
+        if history and history[-1].get('role') == 'user' and isinstance(history[-1].get('content'), str) and any(
+                m.get('role') == 'assistant' and isinstance(m.get('content'), str) and '<<<NOTIFY>>>' in m['content'] for m in history[:-1]):
+            history[-1]['content'] += ("\n\n(Nota interna, no la repitas: esta persona YA dejó sus datos y ya tiene coordinadora asignada. "
+                                       "No le vuelvas a ofrecer la asesoría ni la valoración, ni el menú 1 o 2, ni le pidas datos. "
+                                       "Si pregunta qué más debe hacer: no tiene que hacer nada más, su coordinadora le escribe por aquí "
+                                       "y le explica todo. Contesta corto y sin repetir frases que ya le dijiste.)")
+
         # Guardar / actualizar paciente. nombre se extrae de la conversación
         # cuando el bot acaba de pedirlo; sender_name (WhatsApp profile) solo
         # se usa como fallback y descartado si es emoji / sin letras.
@@ -5252,6 +5256,21 @@ class BrainCX:
         _visible = user_facing
         if user_facing and _ingles:
             _visible = self._con_coordinadora(self._traducir_en(user_facing, text, history))
+        # (6-dic, caso Olaris) Ya dejó sus datos y solo agradece («Ok», «Gracias», «Muchas gracias»): se le contestó una vez;
+        # no se repite el mismo cierre cada vez. Y nunca se manda dos veces seguidas la misma respuesta.
+        if user_facing and send:
+            _bots_h = [m.get('content') for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str)]
+            _ult_bot = re.sub(r'<<<[A-Z_]+>>>.*?<<<END[A-Z_]*>>>|<<<[^>]*>>>', '', _bots_h[-1], flags=re.S) if _bots_h else ''
+            _norm = lambda t: re.sub(r'[^a-záéíóúñ0-9]+', '', (t or '').lower())
+            _ya_lead = any('<<<NOTIFY>>>' in b for b in _bots_h)
+            _solo_gracias = bool(re.fullmatch(r'[\s¡!.,😊🙏💙❤️👍🙌🥰]*(ok(ay|is)?|okey|listo|vale|dale|bueno|perfecto|de acuerdo|'
+                                              r'(muchas |mil )?gracias( a (ti|usted|ustedes))?( doctor| doc)?|gracias+|grac|'
+                                              r'bendiciones|am[eé]n|feliz (d[ií]a|tarde|noche))[\s¡!.,😊🙏💙❤️👍🙌🥰]*',
+                                              re.sub(r'^🎤\s*', '', (text or '').strip().lower())))
+            if (_ya_lead and _solo_gracias and re.search(r'te (escribir[aá]|contactar[aá]|llamar[aá])', _ult_bot or '')) \
+                    or (_ult_bot and _norm(_ult_bot) == _norm(re.sub(r'<<<PARTE>>>', '', _visible))):
+                print(f"[CX] {sender_id}: no se repite el cierre / la misma respuesta — silencio", flush=True)
+                return ''
         if user_facing:
             if send:
                 print(f"[CX] sending reply len={len(_visible)} via canal={canal} to={sender_id}", flush=True)
