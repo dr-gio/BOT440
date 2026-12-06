@@ -4611,7 +4611,9 @@ class BrainCX:
                 and isinstance(history[-1].get('content'), str):
             history[-1]['content'] += ("\n\n(Nota interna, no la repitas: este mensaje es la transcripción automática de una nota "
                                        "de voz y puede traer palabras o nombres mal entendidos. NO llames a la persona por un nombre "
-                                       "que salga de un audio. Si lo transcrito no tiene sentido con lo que venían hablando o con tu "
+                                       "que salga de un audio. Si en este audio dice cómo se llama, respóndele lo que preguntó y "
+                                       "pídele en una frase corta que te escriba su nombre para anotarlo bien (ej. «¿Me escribes tu "
+                                       "nombre para anotarlo bien? 😊»), solo si aún no lo ha escrito. Si lo transcrito no tiene sentido con lo que venían hablando o con tu "
                                        "última pregunta, NO supongas: dile con amabilidad que no le entendiste bien el audio y pídele "
                                        "que te lo repita o te lo escriba.)")
 
