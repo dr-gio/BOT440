@@ -4260,15 +4260,17 @@ class BrainCX:
                         reply = self._enviar_promo(sender_id, canal, _precio, [] if _ya_img else _promo_lista(_e),
                                                    self._promo_pedido_datos(_e, _cel, ventajas=False), send)
                     else:
-                        reply = ("Estos son los *10 cupos con precio especial* (cirugías hasta el 31 de diciembre):\n"
-                                 + '\n'.join('• ' + v for v in _PROMO_PRECIO.values())
-                                 + "\n\nAplica si tienes la *indicación médica* y *cumples los requisitos* 💙 "
-                                 "Y si te haces *las dos*, tienes un *descuento adicional* 🎁\n\n" + _PROMO_PREGUNTA
-                                 + "\n" + _PROMO_MENU + "\n\n" + _PROMO_ESCRIBE)
-                        if send:
-                            _client = self.instagram if canal.startswith('instagram') else self.whapi
-                            try: _client.send_text(sender_id, reply)
-                            except Exception as _ee: print(f"[CX] promo precio reply err: {_ee}", flush=True)
+                        # (6-dic, Dr.) Pregunta el precio sin escoger: también van las imágenes de la promo (las dos), una sola vez
+                        _ya_img2 = any(_PROMO_MARCA_IMG in (m.get('content') or '') for m in (history or [])
+                                       if m.get('role') == 'assistant' and isinstance(m.get('content'), str))
+                        reply = self._enviar_promo(
+                            sender_id, canal,
+                            ("Estos son los *10 cupos con precio especial* (cirugías hasta el 31 de diciembre):\n"
+                             + '\n'.join('• ' + v for v in _PROMO_PRECIO.values())
+                             + "\n\nAplica si tienes la *indicación médica* y *cumples los requisitos* 💙 "
+                             "Y si te haces *las dos*, tienes un *descuento adicional* 🎁"),
+                            [] if _ya_img2 else [_PROMO_LIPO, _PROMO_MAMO],
+                            _PROMO_PREGUNTA + "\n" + _PROMO_MENU + "\n\n" + _PROMO_ESCRIBE, send)
                     print(f"[CX] PROMO 10 CUPOS pregunta precio → con precio ({_e or 'sin escoger'}) {sender_id}", flush=True)
                     self._save_message(sender_id, sender_name, reply, 'saliente', 'bot', canal=canal)
                     return reply
