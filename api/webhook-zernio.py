@@ -69,6 +69,10 @@ class handler(BaseHTTPRequestHandler):
             print(f"[WEBHOOK-ZERNIO] anuncio {json.dumps(ref)[:300]}", flush=True)
         name = s.get('name') or ''
         print(f"[WEBHOOK-ZERNIO] sender={numero} name={name!r} text={text[:60]!r} media={'yes' if media_url else 'no'}", flush=True)
+        # (6-dic) Zernio manda «[Unsupported message]» (sin adjunto) junto con algunos audios: no es algo que la persona escribió
+        if not media_url and text.strip().lower() == '[unsupported message]':
+            print(f"[WEBHOOK-ZERNIO] {numero}: [Unsupported message] — no se contesta", flush=True)
+            return
         if text:
             b = BrainCX()
             b.whapi = ZernioWAClient()  # lo que entra por Zernio se contesta por Zernio, aunque WHAPI siga activo en el 318
