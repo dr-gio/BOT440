@@ -57,7 +57,10 @@ class handler(BaseHTTPRequestHandler):
         adj = (m.get('attachments') or [None])[0]
         if adj and adj.get('url'):
             t = adj.get('type', 'file')
-            media_url = store_whapi_media({'link': adj['url'], 'id': m.get('platformMessageId') or '', 'mime_type': adj.get('mimeType')}, '', prefix='wa')
+            # (6-dic) Zernio pide su clave para bajar el archivo (antes iba vacío → 401 y se perdían fotos y audios)
+            _mime = adj.get('mimeType') or {'audio': 'audio/ogg', 'video': 'video/mp4', 'image': 'image/jpeg', 'sticker': 'image/webp'}.get(t)
+            media_url = store_whapi_media({'link': adj['url'], 'id': m.get('platformMessageId') or '', 'mime_type': _mime},
+                                          os.environ.get('ZERNIO_API_KEY', ''), prefix='wa')
             media_tipo = _MEDIA_TIPO.get(t, 'document')
             caption = text or None
             text = _TEXTO_MEDIA.get(t, '[MEDIA]')
