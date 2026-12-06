@@ -983,9 +983,33 @@ def _espera_fragmento(t):
     if not t or t.startswith('['):
         return 4
     palabras = len(t.split())
+    # (6-dic, Dr., caso Saris) Más espacio: la persona suele mandar otro mensajito («Disculpe», «Gracias») segundos después
     if palabras <= 1 or re.search(r'[?.!]\s*\W{0,4}$', t) or re.fullmatch(r'(s[ií]|no|ok|dale|listo|1|2|gracias)\W*', t, re.I):
-        return 4
-    return 8 if palabras <= 7 else 5
+        return 6
+    return 12 if palabras <= 7 else 8
+
+
+# (6-dic, Dr., caso Saris) «Creo que valoraré el precio», «lo voy a pensar»: no pide precio, se está despidiendo por el valor
+RE_LO_PIENSA = re.compile(r'\b(valorar[eé]?|pensar[eé]?|pensarlo|lo pienso|analizar(lo|[eé])?|evaluar(lo|[eé])?|consultar(lo)? con)\b'
+                          r'(?!.*\b(cita|consulta con el|valoraci[oó]n con)\b)|'
+                          r'\b(muy|bastante|algo) (caro|costos[oa]|elevado)\b|\bno me alcanza\b|\best[aá] (caro|costos[oa])\b', re.I)
+# Cortesías sueltas: solas no piden respuesta nueva
+RE_SOLO_CORTESIA = re.compile(r'[\s¡!.,😊🙏💙❤️👍🙌🥰]*((muchas |mil )?gracias+( a (ti|usted|ustedes))?|disc?ulp[ae]|dsisculpe|perd[oó]n|'
+                              r'bendiciones|am[eé]n|feliz (d[ií]a|tarde|noche))[\s¡!.,😊🙏💙❤️👍🙌🥰]*', re.I)
+
+
+def despedida_lo_piensa(nombre='', previos=''):
+    """Se toma su tiempo (por el precio): despedida cálida, una sola vez, sin menú."""
+    coma = f", {nombre}" if nombre else ''
+    txt = f"¡Entiendo perfectamente{coma}! 💙 Es una decisión importante y está bien tomarse el tiempo 😊"
+    if 'Finanmed' not in (previos or ''):
+        txt += ("\n\nSi el valor es lo que te frena, puedes pagarla con *Planifica tu cirugía* (abonas a tu ritmo, sin créditos) "
+                "o financiarla con *Finanmed*.")
+    txt += ("\n\nEn tu *asesoría virtual gratuita* 💻 te dicen el valor exacto para tu caso, sin compromiso.\n\n"
+            "Mientras tanto, conoce *resultados reales y testimonios* del Dr. Gio:\n"
+            "📸 Instagram: *@drgiovannifuentes*\n🌐 Web: *www.drgio440.com*\n\n"
+            "Cuando estés lista, escríbenos por aquí 🙌")
+    return txt
 
 
 def mensaje_agendar(mensaje, pedir_celular=False, history=None):
@@ -1280,6 +1304,7 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
     _dicho_total = ' '.join([m.get('content', '') for m in (history or []) if m.get('role') == 'user'
                              and isinstance(m.get('content'), str)] + [mensaje_paciente or ''])
     if _RE_PIDE_PRESUPUESTO.search(mensaje_paciente or '') and not _RE_ALGUN_PROC.search(_dicho_total) \
+            and not RE_LO_PIENSA.search(mensaje_paciente or '') \
             and not re.search(r'valoraci|consulta|asesor|financ|cuota|pago', mensaje_paciente or '', re.I) \
             and not re.search(r'nombre completo', previos, re.I) \
             and PREGUNTA_PRESUPUESTO[:70] not in previos:   # (4-dic) ya se le preguntó: no se repite, responde la IA
@@ -5042,6 +5067,32 @@ class BrainCX:
                     self._cambio_opcion(sender_id, history, text, canal)
             except Exception as _e:
                 print(f"[CX] aplicar_paso err: {_e}", flush=True)
+        # (6-dic, Dr.) Respuestas fijas para los dos casos de hoy (sin menú «1 o 2», que ya no aplica)
+        _t_limpio = re.sub(r'^\[[^\]]{1,80}\]:\s*', '', text or '').strip()
+        _previos_txt = '\n'.join(m.get('content') or '' for m in (history or [])
+                                 if m.get('role') == 'assistant' and isinstance(m.get('content'), str))
+        _np_perfil = (self._safe_sender_name(sender_name) or '').strip()
+        _nom_perfil = _np_perfil.split()[0].capitalize() if _np_perfil and _np_perfil.split()[0].isalpha() else ''
+        if not match and not _ingles and user_facing:
+            # Caso @aycardis: ya escogió y se le pidieron los datos; escribe algo sin datos («Aaaas», «ok», «gracias»):
+            # se le recuerda SOLO lo obligatorio (nombre, y celular si el número está oculto). Sin ciudad, sin menú.
+            if isinstance(_paso, dict) and _paso.get('paso') == 'datos' and '?' not in _t_limpio \
+                    and not re.search(r'\d{7,}|@', _t_limpio) \
+                    and (len(_t_limpio.split()) <= 1 or RE_SOLO_CORTESIA.fullmatch(_t_limpio)
+                         or re.fullmatch(r'(ok(ey)?|bueno|listo|dale|s[ií]|ya|aj[aá]|claro)\W*', _t_limpio, re.I)):
+                _ult_d = next((m.get('content') or '' for m in reversed(history or []) if m.get('role') == 'assistant'
+                               and isinstance(m.get('content'), str) and re.search(r'nombre completo', m.get('content') or '', re.I)), '')
+                _m_que = re.search(r'agendar tu \*?(asesor|valoraci)', _ult_d, re.I)
+                _que = ('tu *asesoría virtual gratuita*' if (_m_que and _m_que.group(1).lower().startswith('asesor'))
+                        else 'tu *valoración con el Dr. Gio*' if _m_que else 'tu cita')
+                user_facing = (f"¡Hola{', ' + _nom_perfil if _nom_perfil else ''}! 💙 Para que nuestra coordinadora de cirugía plástica "
+                               f"te agende {_que}, solo me falta:\n👤 Tu *nombre completo*" + ("\n📱 Tu número de *celular*" if _pedir_cel else ''))
+                print(f"[CX] {sender_id}: pidió datos y no los trae — recordatorio corto", flush=True)
+            # Caso Saris: «creo que valoraré el precio», «lo voy a pensar» → despedida cálida una vez (no se le insiste)
+            elif RE_LO_PIENSA.search(_t_limpio) and '?' not in _t_limpio and 'Cuando estés lista, escríbenos' not in _previos_txt \
+                    and '<<<NOTIFY' not in _previos_txt:
+                user_facing = despedida_lo_piensa(_nom_perfil, _previos_txt)
+                print(f"[CX] {sender_id}: se lo va a pensar — despedida", flush=True)
         # Promo 10 cupos sin lead aún: después de responder una duda, en vez del menú "asesoría / valoración"
         # se vuelve a la promo (escoger lipo o mamoplastia, o dejar los datos si ya escogió)
         if not match and _promo_activa():
@@ -5245,6 +5296,12 @@ class BrainCX:
             _sin = re.sub(r'\n{3,}', '\n\n', _sin).strip()
             if _sin:
                 user_facing = _sin
+        # (6-dic, caso Saris) Si el mensaje ya es una despedida («Cuando estés lista…»), no lleva menú ni invitación pegada al final
+        if user_facing and re.search(r'cuando est[eé]s lista|t[oó]mate (el|tu) tiempo|tomarse el tiempo', user_facing, re.I):
+            from core.pasos_cx import MENU_OPCIONES, CIERRE_CORTO
+            for _c in (CIERRE_DUDAS, BLOQUE_SIGUIENTE_PASO, CIERRE_PASO_CORTO, CIERRE_SUAVE, MENU_OPCIONES, CIERRE_CORTO):
+                user_facing = user_facing.replace(_c, '')
+            user_facing = re.sub(r'\n{3,}', '\n\n', user_facing).strip()
         if user_facing and es_internacional('' if self._es_canal_instagram(canal) else sender_id, history, text):
             user_facing = ajustar_internacional(user_facing)
         elif user_facing and pide_dolares(history, text):
@@ -5274,6 +5331,19 @@ class BrainCX:
                                               r'(muchas |mil )?gracias( a (ti|usted|ustedes))?( doctor| doc)?|gracias+|grac|'
                                               r'bendiciones|am[eé]n|feliz (d[ií]a|tarde|noche))[\s¡!.,😊🙏💙❤️👍🙌🥰]*',
                                               re.sub(r'^🎤\s*', '', (text or '').strip().lower())))
+            # (6-dic, caso Saris) «Disculpe», «Gracias» sin lead: si ya se despidió o ya le dimos el menú, no se le
+            # vuelve a mandar el menú. «Gracias» después del menú → despedida corta con las redes (una sola vez)
+            _t_c = re.sub(r'^🎤\s*', '', (text or '').strip())
+            if not _ya_lead and _bots_h and RE_SOLO_CORTESIA.fullmatch(_t_c) and not (isinstance(_paso, dict) and _paso.get('paso') == 'datos'):
+                if re.search(r'drgio440\.com|cuando est[eé]s lista|no te preocupes', _ult_bot or '', re.I) \
+                        or not re.search(r'gracias', _t_c, re.I):
+                    print(f"[CX] {sender_id}: cortesía suelta («{_t_c[:20]}») — silencio", flush=True)
+                    return ''
+                if re.search(r'Respóndeme \*1\* o \*2\*|Tu siguiente paso|te agendo tu', _ult_bot or ''):
+                    _redes = 'drgio440.com' in '\n'.join(_bots_h)
+                    user_facing = _visible = (f"¡Con gusto{', ' + _nom_perfil if _nom_perfil else ''}! 💙 Quedo atenta para lo que necesites 😊"
+                                              + ('' if _redes else "\n\nMientras tanto, conoce *resultados reales y testimonios* del Dr. Gio:\n"
+                                                 "📸 Instagram: *@drgiovannifuentes*\n🌐 Web: *www.drgio440.com*"))
             if (_ya_lead and _solo_gracias and re.search(r'te (escribir[aá]|contactar[aá]|llamar[aá])', _ult_bot or '')) \
                     or (_ult_bot and _norm(_ult_bot) == _norm(re.sub(r'<<<PARTE>>>', '', _visible))):
                 print(f"[CX] {sender_id}: no se repite el cierre / la misma respuesta — silencio", flush=True)
