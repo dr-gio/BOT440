@@ -9,7 +9,7 @@ Respuesta en nota de voz SOLO cuando la persona mandó un audio (modo espejo).
 Control con variables de Vercel (sin ellas queda en prueba solo para el Dr.):
   VOZ_ESPEJO = off | prueba | on        (por defecto: prueba)
   VOZ_TELEFONOS = 57300...,57...        (números que la reciben en modo prueba; por defecto el del Dr.)
-  VOZ_OPENAI = marin                    (voz de OpenAI; se prueban en openai.fm)
+  VOZ_OPENAI = nova                     (voz de OpenAI; se prueban en openai.fm)
 Best-effort: si algo falla devuelve None y el bot sigue solo con el texto.
 """
 import json
@@ -21,10 +21,12 @@ import uuid
 
 _TEL_DR = '573003863910'
 _INSTRUCCIONES = ('Idioma: español de Colombia, acento costeño suave de Barranquilla.\n'
-                  'Voz: grave, íntima y expresiva, como quien habla cerquita al oído; con presencia y emoción contenida, segura.\n'
-                  'Tono: cálido y cercano, de coordinadora de un consultorio de cirugía plástica que genera confianza. Nada de misterio ni tensión.\n'
-                  'Ritmo: ágil, un poco más rápido que lo normal, como una nota de voz de WhatsApp; pausas cortas solo para dar énfasis.\n'
-                  'Énfasis: resalta suavemente lo importante (el nombre de la persona, «tu valoración», «el doctor Gio»). '
+                  'Voz: dramática y cautivadora: grave, susurrada e íntima, como quien cuenta algo especial cerquita al oído; '
+                  'intensa pero contenida, con presencia y mucha expresión.\n'
+                  'Tono: cálido, seguro y envolvente, de coordinadora de un consultorio de cirugía plástica; dramático sin sonar a misterio ni a miedo.\n'
+                  'Ritmo: RÁPIDO y fluido, claramente más rápido que lo normal, como una nota de voz de WhatsApp; '
+                  'sin alargar las vocales y con pausas muy cortas, solo para dar énfasis.\n'
+                  'Énfasis: resalta con intención lo importante (el nombre de la persona, «tu valoración», «el doctor Gio»). '
                   'Pronuncia «Gio» como «Yío».')
 
 
@@ -67,7 +69,7 @@ def sintetizar(guion):
     clave = os.environ.get('OPENAI_API_KEY', '').strip()
     if not clave or not guion:
         return None
-    payload = json.dumps({'model': os.environ.get('VOZ_MODELO', 'gpt-4o-mini-tts'), 'voice': os.environ.get('VOZ_OPENAI', 'marin'),
+    payload = json.dumps({'model': os.environ.get('VOZ_MODELO', 'gpt-4o-mini-tts'), 'voice': os.environ.get('VOZ_OPENAI', 'nova'),
                           'input': guion, 'instructions': _INSTRUCCIONES, 'response_format': 'opus'}).encode()
     req = urllib.request.Request('https://api.openai.com/v1/audio/speech', data=payload, method='POST', headers={
         'Authorization': f'Bearer {clave}', 'Content-Type': 'application/json'})
