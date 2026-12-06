@@ -40,7 +40,7 @@ def habilitada(telefono):
     return re.sub(r'\D', '', str(telefono or '')) in tels
 
 
-def guion_hablado(texto, anthropic_key):
+def guion_hablado(texto, anthropic_key, pregunta=''):
     """Versión corta para decir en voz alta. None si no hay nada que decir."""
     limpio = re.sub(r'<<<[A-Z_]+>>>.*?<<<END[A-Z_]*>>>', '', texto or '', flags=re.S)
     limpio = re.sub(r'<<<PARTE>>>', '\n\n', limpio).strip()
@@ -49,13 +49,16 @@ def guion_hablado(texto, anthropic_key):
     payload = json.dumps({
         'model': 'claude-haiku-4-5-20251001', 'max_tokens': 300,
         'system': ('Convierte este mensaje de WhatsApp de un consultorio de cirugía plástica en lo que una coordinadora '
-                   'diría en una nota de voz corta, en el MISMO idioma del mensaje. Reglas: máximo 3 frases y 55 palabras; '
+                   'diría en una nota de voz corta, en el MISMO idioma del mensaje. Reglas: lo PRIMERO es contestar directo '
+                   'lo que la persona preguntó, con los nombres propios que el mensaje dé (empresas, planes, procedimientos, '
+                   'ej. «Finanmed»): nunca los omitas; máximo 3 frases y 60 palabras; '
+                   'español de Colombia tuteando (tú, puedes, vuelves, te haces): NUNCA voseo (vos, podés, volvés, te hacés); '
                    'tono cálido y natural, tuteando; sin emojis, sin asteriscos, sin links, sin números de teléfono; '
                    'NUNCA digas precios ni cifras de dinero; no leas listas ni opciones numeradas: resume la idea. '
                    'Si el mensaje trae links, precios, opciones para elegir o datos para copiar, termina con una frase como '
                    '«Te dejo los detalles por escrito aquí abajo». No inventes nada que no esté en el mensaje. '
                    'Escribe «doctor Gio» en lugar de «Dr. Gio». Devuelve SOLO el texto a decir.'),
-        'messages': [{'role': 'user', 'content': limpio}],
+        'messages': [{'role': 'user', 'content': (f'Lo que preguntó la persona: {pregunta}\n\n' if pregunta else '') + f'Mensaje escrito del consultorio:\n{limpio}'}],
     }).encode()
     req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=payload, method='POST', headers={
         'x-api-key': anthropic_key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
@@ -92,10 +95,10 @@ def subir(datos):
     return f'{sb_url}/storage/v1/object/public/conversaciones-media/{ruta}'
 
 
-def nota_de_voz(texto, anthropic_key):
+def nota_de_voz(texto, anthropic_key, pregunta=''):
     """Texto de la respuesta → URL pública de la nota de voz (o None). Devuelve (url, guion)."""
     try:
-        guion = guion_hablado(texto, anthropic_key)
+        guion = guion_hablado(texto, anthropic_key, pregunta)
         audio = sintetizar(guion)
         url = subir(audio)
         print(f'[VOZ] guion={guion!r} bytes={len(audio or b"")} url={url}', flush=True)

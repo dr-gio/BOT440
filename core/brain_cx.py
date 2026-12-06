@@ -5230,7 +5230,7 @@ class BrainCX:
                     try:
                         from core import voz
                         if voz.habilitada(sender_id):
-                            _url_voz, _ = voz.nota_de_voz(_visible, self.api_key)
+                            _url_voz, _ = voz.nota_de_voz(_visible, self.api_key, text)
                             if _url_voz:
                                 _rv = client.send_audio(sender_id, _url_voz)
                                 print(f"[CX] nota de voz enviada: {_rv if isinstance(_rv, dict) and 'error' in _rv else 'OK'}", flush=True)
