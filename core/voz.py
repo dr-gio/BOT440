@@ -22,11 +22,11 @@ import uuid
 _TEL_DR = '573003863910'
 _INSTRUCCIONES = ('Idioma: español con acento mexicano neutro y natural (de Ciudad de México, suave, sin exagerar ni caricaturizar). '
                   'Usa «tú», nunca voseo.\n'
-                  'Voz: dramática y cautivadora: grave, susurrada e íntima, como quien cuenta algo especial cerquita al oído; '
-                  'intensa pero contenida, con presencia y mucha expresión.\n'
+                  'Voz: dramática pero con tono neutro, NO grave: altura natural de su voz, ni ronca ni profunda; '
+                  'íntima, como quien cuenta algo especial cerquita al oído, con presencia y mucha expresión.\n'
                   'Tono: cálido, seguro y envolvente, de coordinadora de un consultorio de cirugía plástica; dramático sin sonar a misterio ni a miedo.\n'
-                  'Ritmo: RÁPIDO y fluido, claramente más rápido que lo normal, como una nota de voz de WhatsApp; '
-                  'sin alargar las vocales y con pausas muy cortas, solo para dar énfasis.\n'
+                  'Ritmo: MUY RÁPIDO y fluido, bastante más rápido que una conversación normal, como una nota de voz de WhatsApp '
+                  'de alguien con energía; sin alargar las vocales y casi sin pausas, solo micro-pausas para dar énfasis.\n'
                   'Énfasis: resalta con intención lo importante (el nombre de la persona, «tu valoración», «el doctor Gio»). '
                   'Pronuncia «Gio» como «Yío».')
 
