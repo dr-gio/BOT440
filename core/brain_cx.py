@@ -616,14 +616,15 @@ Déjame tus datos y *nuestra coordinadora te contactará por aquí* para agendar
 👤 Nombre completo
 📧 Correo electrónico (opcional)
 📍 Ciudad (opcional)
-Y confírmame: ¿te interesa la [procedimiento] o algún otro procedimiento? 😊"
+✨ Procedimiento de interés (opcional)"
 
 OPCIÓN 2 — VALORACIÓN CON EL DR. GIO:
 "¡Perfecto! 💙 En tu *valoración* el Dr. Gio evalúa tu caso personalmente, te indica la técnica ideal, resuelve tus dudas médicas y te entrega tu plan quirúrgico con cotización personalizada 👨‍⚕️
 💰 Presencial *$250.000* · Virtual *$160.000*
 📍 Presencial en: *Barranquilla* (Carrera 47 #79-191), *Bogotá* (Clínica Intercirugías) o *Medellín* (Clínica AC Quirófanos). La virtual, desde donde estés 💻
 Para que nuestra coordinadora de cirugía plástica te la agende, déjame:
-👤 Nombre completo · ¿*presencial* o *virtual*? (correo y ciudad, opcionales)"
+👤 Nombre completo · ¿*presencial* o *virtual*?
+📧 Correo electrónico (opcional) · 📍 Ciudad (opcional) · ✨ Procedimiento de interés (opcional)"
 → Si pide directamente una valoración o consulta con el Dr., ve directo a
   la opción 2 (no ofrezcas la asesoría gratuita).
 → QUÉ PIDE (regla del Dr.): "consulta", "consulta virtual" o "videollamada con
@@ -633,8 +634,8 @@ Para que nuestra coordinadora de cirugía plástica te la agende, déjame:
   de las dos opciones quiere (no asumas).
 
 DATOS:
-→ (6-dic, Dr.) Se piden 3 datos: nombre completo, correo electrónico (opcional)
-  y ciudad (opcional). Para crear el lead basta el NOMBRE: si lo da sin correo
+→ (6-dic, Dr.) Se piden siempre 4 datos: nombre completo, correo electrónico
+  (opcional), ciudad (opcional) y procedimiento de interés (opcional). Para crear el lead basta el NOMBRE: si lo da sin correo
   ni ciudad, cierra igual y manda el NOTIFY. Lo que dé de correo o ciudad va en
   el NOTIFY.
 → Si escribe por Instagram o TikTok (no por WhatsApp), el *número de celular* es
@@ -967,11 +968,11 @@ def lineas_datos(history, mensaje, pedir_celular=False):
     dicho = ' '.join([m.get('content', '') for m in (history or []) if m.get('role') == 'user'
                       and isinstance(m.get('content'), str)] + [mensaje or ''])
     # (6-dic, Dr.) Se piden nombre, correo y ciudad, pero solo el nombre es obligatorio: con el nombre ya se crea el lead
-    lineas = "👤 *Nombre completo*\n📧 Correo electrónico _(opcional)_\n📍 Ciudad _(opcional)_"
+    # (6-dic, Dr.) Siempre salen los 4 datos (y el celular si hace falta); solo el nombre (y el celular) es obligatorio
+    lineas = "👤 *Nombre completo*"
     if pedir_celular:
         lineas += "\n📱 *Número de celular*"
-    if not clave_de(dicho) and not _senos_de_historial(history) and not _promo_de_historial(history):
-        lineas += "\n✨ *Procedimiento de interés*"
+    lineas += "\n📧 Correo electrónico _(opcional)_\n📍 Ciudad _(opcional)_\n✨ Procedimiento de interés _(opcional)_"
     return lineas
 
 
