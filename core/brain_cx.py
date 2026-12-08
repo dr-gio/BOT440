@@ -994,6 +994,17 @@ RE_LO_PIENSA = re.compile(r'\b(valorar[eé]?|pensar[eé]?|pensarlo|lo pienso|ana
                           r'(?!.*\b(cita|consulta con el|valoraci[oó]n con)\b)|'
                           r'\b(muy|bastante|algo) (caro|costos[oa]|elevado)\b|\bno me alcanza\b|\best[aá] (caro|costos[oa])\b', re.I)
 # Cortesías sueltas: solas no piden respuesta nueva
+# ── PACIENTE CONOCIDA (8-dic-2026, Dr.): ya la atendió el equipo, tiene asesoría/cotización o ya se operó ──
+SALUDO_CONOCIDA = ("¡Hola, {nombre}! 💙 Qué gusto saludarte de nuevo.\n"
+                   "Ya le aviso a *{coord}*, tu coordinadora, para que te escriba muy pronto.")
+OFRECE_CONOCIDA = ("Mientras tanto, ¿en qué te puedo ayudar? Si tienes alguna pregunta te la respondo de una, "
+                   "o si prefieres, déjame tu mensaje y se lo paso a {coord} 😊")
+MARCA_DEJA_MENSAJE = 'déjame tu mensaje y se lo paso'
+DEJADO_CONOCIDA = "¡Listo{coma}! 💙 Ya se lo dejé a *{coord}* ✅ Ella te escribe muy pronto por aquí 😊"
+RE_SOLO_SALUDO = re.compile(r'[\s¡!.,😊🙏💙❤️👍🙌🥰]*((hola+|holi+|hey|saludos|buen[oa]s?|muy|feliz|d[ií]as?|tardes?|noches?|doc(tor)?|dr\.?|'
+                            r'c[oó]mo (estas?|est[aá]n?|va)|qu[eé] tal|todo bien|doc(tor)?(cit[oa])?|querid[oa]|amig[oa]|se[ñn]orita)[\s¡!.,😊🙏💙❤️👍🙌🥰]*){1,7}', re.I)
+RE_PREGUNTA = re.compile(r'\?|^\s*(qu[eé]|cu[aá]nto|cu[aá]ndo|c[oó]mo|d[oó]nde|puedo|se puede|tienen|me (pueden|puedes)|quisiera saber)\b', re.I)
+
 RE_SOLO_CORTESIA = re.compile(r'[\s¡!.,😊🙏💙❤️👍🙌🥰]*((muchas |mil )?gracias+( a (ti|usted|ustedes))?|disc?ulp[ae]|dsisculpe|perd[oó]n|'
                               r'bendiciones|am[eé]n|feliz (d[ií]a|tarde|noche))[\s¡!.,😊🙏💙❤️👍🙌🥰]*', re.I)
 
@@ -2772,6 +2783,9 @@ class BrainCX:
         timeout o config faltante → False."""
         self._coord_nombre = ''
         self._apoyo = False
+        self._conocida = False
+        self._nombre_mf = ''
+        self._hist_mf = []
         base, clave = self._medfiles_cfg()
         tel = self._tel_valido(telefono)
         if not clave or not tel:
@@ -2786,6 +2800,10 @@ class BrainCX:
             pausado = bool((data or {}).get('pausado'))
             self._coord_nombre = ((data or {}).get('coordinadora') or '').strip()   # 4-dic: el bot la nombra
             self._apoyo = bool((data or {}).get('apoyo'))   # 4-dic: el equipo ya la atendió → modo apoyo
+            # 8-dic: paciente conocida (asesoría, cotización o ya operada) → también modo apoyo, con su nombre y lo hablado
+            self._conocida = bool((data or {}).get('conocida'))
+            self._nombre_mf = ((data or {}).get('nombre') or '').strip()
+            self._hist_mf = (data or {}).get('historial') or []
             print(f"[CX] medfiles pausado={pausado} tel={tel}", flush=True)
             return pausado
         except Exception as e:
@@ -3225,6 +3243,118 @@ class BrainCX:
     def _avisar_asesora_y_dr(self, asesora_tel, copias, msg, etiqueta):
         """Todo aviso de un lead va a SU asesora y, en copia, al Dr. (copias que devuelve MedFiles), sin repetir números."""
         self._aviso_equipo([asesora_tel] + list(copias or []), msg, etiqueta)
+
+    def _resumen_hist_mf(self, n=10):
+        """Lo último hablado con la paciente en MedFiles (equipo, bot y ella), para que la IA tenga el contexto."""
+        out = []
+        for m in (getattr(self, '_hist_mf', None) or [])[-n:]:
+            t = re.sub(r'\s+', ' ', str((m or {}).get('texto') or '')).strip()
+            if not t:
+                continue
+            quien = 'Ella' if (m or {}).get('dir') == 'entrante' else 'Nosotros'
+            out.append(f"• {str((m or {}).get('at') or '')[:10]} {quien}: {t[:220]}")
+        return '\n'.join(out)
+
+    def _horas_sin_respuesta(self):
+        """Horas desde nuestro último mensaje (equipo o bot) según MedFiles; None si nunca le escribimos."""
+        ult = None
+        for m in (getattr(self, '_hist_mf', None) or []):
+            if (m or {}).get('dir') == 'saliente' and (m or {}).get('at'):
+                ult = m['at']
+        if not ult:
+            return None
+        try:
+            t = _dt.fromisoformat(str(ult).replace('Z', '+00:00'))
+            return (_dt.now(_tz.utc) - t).total_seconds() / 3600
+        except Exception:
+            return None
+
+    def _nota_coordinadora(self, sender_id, nota, titulo, texto):
+        """Nota en su ficha de MedFiles + aviso por Telegram a su coordinadora (copia al Dr.)."""
+        base, clave = self._medfiles_cfg()
+        if not clave:
+            return
+        try:
+            req = urllib.request.Request(f"{base}/api/entrada/bot",
+                data=json.dumps({'accion': 'recordar', 'telefono': str(sender_id), 'texto': nota[:290]}, ensure_ascii=False).encode(),
+                headers={'X-Clave': clave, 'Content-Type': 'application/json', 'Accept': 'application/json', 'User-Agent': _BROWSER_UA},
+                method='POST')
+            with urllib.request.urlopen(req, timeout=8) as r:
+                d = json.loads(r.read() or b'{}')
+        except Exception as e:
+            print(f"[CX-CONOCIDA] nota err: {e}", flush=True)
+            return
+        tel = re.sub(r'[^\d]', '', str(((d.get('asesora') or {}).get('whatsapp')) or os.environ.get('ASESORA_MEDFILES_TEL', '')))
+        if not tel:
+            return
+        msg = "\n".join([
+            titulo,
+            f"👤 *{d.get('nombre') or 'Paciente'}*  📱 +" + re.sub(r'[^\d]', '', str(sender_id)),
+            "",
+            "Escribió: «" + (texto or '')[:300] + "»",
+            "",
+            f"Escríbele 👉 {base}/crm/whatsapp?persona={d['persona']}" if d.get('persona') else f"Escríbele 👉 {base}/crm",
+        ])
+        self._avisar_asesora_y_dr(tel, d.get('copias'), msg, 'aviso paciente conocida')
+
+    def _enviar_y_guardar(self, sender_id, sender_name, reply, canal, send):
+        if send:
+            try:
+                self.whapi.send_text(sender_id, reply)
+            except Exception as e:
+                print(f"[CX-CONOCIDA] send err: {e}", flush=True)
+        self._save_message(sender_id, sender_name, reply, 'saliente', 'bot', canal=canal)
+        return reply
+
+    def _paciente_conocida(self, sender_id, sender_name, text, history, canal, send=True):
+        """(8-dic, Dr.) Paciente que ya conocemos escribe:
+        - si nos estaba dejando un mensaje para la coordinadora → se lo pasa y confirma;
+        - si vuelve después de un rato (4 h sin que le escribamos) → saludo con su nombre + aviso a la coordinadora;
+          si solo saludó, le ofrece resolver una pregunta o dejar un mensaje; si preguntó algo, la IA responde debajo del saludo.
+        Devuelve el texto enviado, o None para que siga el flujo normal (la IA responde en modo apoyo)."""
+        t = re.sub(r'^\[[^\]]{1,80}\]:\s*', '', text or '').strip()
+        if not t or t.startswith('['):
+            return None
+        nombre = (getattr(self, '_nombre_mf', '') or '').strip()
+        if not nombre or not any(c.isalpha() for c in nombre):
+            nombre = ''
+        coord = (getattr(self, '_coord_nombre', '') or '').strip() or 'tu coordinadora'
+        coma = f", {nombre}" if nombre else ''
+        ult_bot = next((m.get('content') or '' for m in reversed(history or [])
+                        if m.get('role') == 'assistant' and isinstance(m.get('content'), str)), '')
+        # 1) Respondió a «déjame tu mensaje»: si no es una pregunta, es el recado para la coordinadora
+        if MARCA_DEJA_MENSAJE in ult_bot and not RE_PREGUNTA.search(t):
+            self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
+            if RE_SOLO_CORTESIA.fullmatch(t) or RE_SOLO_SALUDO.fullmatch(t) or re.fullmatch(r'\W*(ok|okey|listo|vale|bueno|dale|s[ií]|no)\W*', t, re.I):
+                reply = f"¡Con gusto{coma}! 💙"
+            else:
+                self._nota_coordinadora(sender_id, 'Mensaje para ti: ' + t[:240], '📝 *Tu paciente te dejó un mensaje*', t)
+                reply = DEJADO_CONOCIDA.format(coma=coma, coord=coord)
+            print(f"[CX-CONOCIDA] {sender_id}: recado → {coord}", flush=True)
+            return self._enviar_y_guardar(sender_id, sender_name, reply, canal, send)
+        # 2) Volvió a escribir: saludo una sola vez por regreso (4 h sin que le escribamos)
+        horas = self._horas_sin_respuesta()
+        if horas is not None and horas < 4:
+            return None
+        saludo = SALUDO_CONOCIDA.format(nombre=nombre, coord=coord) if nombre else \
+            SALUDO_CONOCIDA.replace(', {nombre}', '').format(coord=coord)
+        self._nota_coordinadora(sender_id, 'Volvió a escribir: ' + t[:240], '💬 *Tu paciente volvió a escribir*', t)
+        if RE_SOLO_SALUDO.fullmatch(t) or RE_SOLO_CORTESIA.fullmatch(t):
+            self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
+            reply = saludo + '\n\n' + OFRECE_CONOCIDA.format(coord=coord)
+            print(f"[CX-CONOCIDA] {sender_id}: saludo + aviso a {coord}", flush=True)
+            return self._enviar_y_guardar(sender_id, sender_name, reply, canal, send)
+        if not RE_PREGUNTA.search(t):
+            # Dijo algo que no es pregunta («ya tengo lo del abono»): ya quedó en la nota para la coordinadora
+            self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
+            reply = saludo.replace('Ya le aviso a', 'Ya le pasé tu mensaje a').replace('para que te escriba', 'y te escribe') \
+                + '\n\n¿Hay algo más en lo que te pueda ayudar mientras tanto? 😊'
+            print(f"[CX-CONOCIDA] {sender_id}: saludo + aviso a {coord}", flush=True)
+            return self._enviar_y_guardar(sender_id, sender_name, reply, canal, send)
+        # Preguntó algo: la IA responde en modo apoyo y el saludo va antes
+        self._saludo_conocida = saludo
+        print(f"[CX-CONOCIDA] {sender_id}: pregunta → IA responde con saludo y aviso a {coord}", flush=True)
+        return None
 
     def responder_apoyo_pendientes(self):
         """(4-dic, Dr.) Cron cada 5 min: quienes escribieron mientras la asesora tenía la conversación y nadie les
@@ -3923,12 +4053,15 @@ class BrainCX:
         self._apoyo_cron = bool(apoyo_cron)
         self._no_guardar_entrante = bool(apoyo_cron)
         self._apoyo = False
+        self._conocida = False
+        self._saludo_conocida = ''
         if not self._es_canal_instagram(canal) and self._medfiles_pausado(sender_id) and not apoyo_cron:
             print(f"[CX] MedFiles pausado=True para {sender_id} — solo guardar entrante", flush=True)
             self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
             return ''
         # Modo apoyo: la asesora ya la atendió → sin bienvenida, menú, promo ni pedirle datos otra vez
-        self._modo_apoyo = bool(apoyo_cron or (getattr(self, '_apoyo', False) and not self._es_canal_instagram(canal)))
+        self._modo_apoyo = bool(apoyo_cron or ((getattr(self, '_apoyo', False) or getattr(self, '_conocida', False))
+                                               and not self._es_canal_instagram(canal)))
         if self._modo_apoyo:
             print(f"[CX] {sender_id}: modo apoyo (cron={self._apoyo_cron}) coord={getattr(self, '_coord_nombre', '')!r}", flush=True)
 
@@ -4071,6 +4204,11 @@ class BrainCX:
                 return reply
         history = self._load_history(sender_id, canal=canal)
         _is_first_time = len(history) == 0 and not getattr(self, '_modo_apoyo', False)
+        # ── PACIENTE CONOCIDA (8-dic, Dr.): saludo por su nombre, aviso a su coordinadora y «déjame tu mensaje» ──
+        if getattr(self, '_modo_apoyo', False) and not getattr(self, '_apoyo_cron', False):
+            _r = self._paciente_conocida(sender_id, sender_name, text, history, canal, send)
+            if _r is not None:
+                return _r
         _promo_on = _promo_activa() and not getattr(self, '_modo_apoyo', False)
 
         # ── PROMO 10 CUPOS (noviembre) ─────────────────────────────────────
@@ -4493,7 +4631,12 @@ class BrainCX:
                    if getattr(self, '_apoyo_cron', False) else
                    f"→ Si pide algo que solo resuelve la coordinadora (fecha, precio final, pagos), dile que {_quien} se lo confirma.\n")
                 + "→ Si no hay ninguna pregunta (solo saluda o agradece), contesta en una frase."
+                + ("\n→ NO saludes ni digas que le avisas a la coordinadora: eso ya va antes de tu respuesta. Ve directo a responder."
+                   if getattr(self, '_saludo_conocida', '') else '')
             )
+            _hist_mf = self._resumen_hist_mf()
+            if _hist_mf:
+                paciente_ctx += "\n\n[LO ÚLTIMO QUE SE HABLÓ CON ELLA EN MEDFILES (equipo y bot)]\n" + _hist_mf
             _is_first_time = False
 
         # ── PACIENTE RECURRENTE CON ASESORA ASIGNADA (>4h) — LEGACY CRM ──
@@ -5061,8 +5204,13 @@ class BrainCX:
         # Número oculto por WhatsApp (LID) y aún no lo sabemos: el pedido de datos también pide el celular
         _pedir_cel = bool(getattr(self, '_es_lid', False) and not self._numero_lid(history, text)) \
             or (self._es_canal_instagram(canal) and not self._tel_escrito(history, text))
-        user_facing = ajustar_respuesta_cx(user_facing, history, text, pedir_celular=_pedir_cel)
-        if not match and not _en:
+        if getattr(self, '_modo_apoyo', False):
+            # (8-dic) Ya la conocemos: nada de bienvenida de primer contacto (antes tapaba la respuesta, caso Daniris)
+            user_facing = ajustar_respuesta_cx(user_facing, (history or []) + [{'role': 'assistant', 'content': '.'}], text,
+                                               pedir_celular=_pedir_cel)
+        else:
+            user_facing = ajustar_respuesta_cx(user_facing, history, text, pedir_celular=_pedir_cel)
+        if not match and not _en and not getattr(self, '_modo_apoyo', False):
             try:
                 user_facing = aplicar_paso(user_facing, _paso, history, text)
                 if _paso.get('paso') == 'post_elige':
@@ -5298,6 +5446,10 @@ class BrainCX:
             _sin = re.sub(r'\n{3,}', '\n\n', _sin).strip()
             if _sin:
                 user_facing = _sin
+        # (8-dic) Paciente conocida que volvió con una pregunta: primero el saludo con su nombre, luego la respuesta
+        if user_facing and getattr(self, '_saludo_conocida', '') and '<<<' not in user_facing:
+            user_facing = self._saludo_conocida + '\n\n' + user_facing
+            self._saludo_conocida = ''
         # (6-dic, caso Saris) Si el mensaje ya es una despedida («Cuando estés lista…»), no lleva menú ni invitación pegada al final
         if user_facing and re.search(r'cuando est[eé]s lista|t[oó]mate (el|tu) tiempo|tomarse el tiempo', user_facing, re.I):
             from core.pasos_cx import MENU_OPCIONES, CIERRE_CORTO
