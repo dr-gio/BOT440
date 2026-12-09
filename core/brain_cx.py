@@ -26,7 +26,7 @@ from core.whapi import WhapiClient
 from core.alerta_ia import revisar_error_ia
 from core.instagram import InstagramClient
 from core.fichas_cx import FICHAS, expandir_fichas, bloque_precio, pide_precio, _PIE as _PIE_FICHA
-from core.pasos_cx import decidir_paso, instruccion_paso, aplicar_paso
+from core.pasos_cx import decidir_paso, instruccion_paso, aplicar_paso, clave_de as _clave_vend, zona_a_orientar as _zona_vend
 
 # Detección de mensajes "solo emojis" (👍😊🙏❤️✅, etc.).
 _EMOJI_ONLY_RE_CX = re.compile(
@@ -4251,6 +4251,17 @@ class BrainCX:
                 return reply
         history = self._load_history(sender_id, canal=canal)
         _is_first_time = len(history) == 0 and not getattr(self, '_modo_apoyo', False)
+        # ── VENDEDOR / OTRO TEMA (8-dic, Dr., caso Exequiel): ya se le dijo «le paso tu mensaje al equipo» y se avisó.
+        # Lo que siga escribiendo queda en la conversación para el equipo, pero el bot no le sigue contestando
+        # (salvo que pregunte por una cirugía, una cita o un precio: ahí sí es una posible paciente).
+        _bots_ot = [m.get('content') or '' for m in history if m.get('role') == 'assistant' and isinstance(m.get('content'), str)]
+        if any('<<<NOTIFY' in b and 'otro_tema' in b.lower() for b in _bots_ot) \
+                and not any('<<<NOTIFY' in b and not re.search(r'otro_tema|urgencia', b, re.I) for b in _bots_ot) \
+                and not _clave_vend(text) and not _zona_vend(text) \
+                and not re.search(r'cirug|operar|operaci|valoraci|asesor[ií]a|cita|precio|cu[aá]nto (cuesta|vale)|procedimiento', text or '', re.I):
+            self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
+            print(f"[CX] {sender_id}: otro tema (vendedor/proveedor) ya avisado — sin respuesta", flush=True)
+            return ''
         # ── PACIENTE CONOCIDA (8-dic, Dr.): saludo por su nombre, aviso a su coordinadora y «déjame tu mensaje» ──
         if getattr(self, '_modo_apoyo', False) and not getattr(self, '_apoyo_cron', False):
             _r = self._paciente_conocida(sender_id, sender_name, text, history, canal, send)
@@ -5508,6 +5519,9 @@ class BrainCX:
             user_facing = ajustar_internacional(user_facing)
         elif user_facing and pide_dolares(history, text):
             user_facing = agregar_usd(user_facing)
+        # (8-dic) Otro tema (vendedor, proveedor, empleo…): solo el mensaje aprobado, sin menú de asesoría ni «ya tiene tus datos»
+        if user_facing and notify and 'otro_tema' in notify.lower():
+            user_facing = "¡Gracias por escribirnos! 💙 Le paso tu mensaje a nuestro equipo y *te contactarán por aquí* muy pronto 😊"
         if user_facing and self._es_canal_instagram(canal):
             user_facing = ajustar_instagram(user_facing, tiktok=getattr(self, '_red', 'instagram') != 'instagram')
         if user_facing and getattr(self, '_vino_audio', False):

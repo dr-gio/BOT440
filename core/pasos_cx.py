@@ -325,7 +325,9 @@ def decidir_paso(history, texto):
     bots = _textos_bot(history)
     t = texto or ''
     todo = '\n'.join(bots)
-    datos_dados = bool(re.search(r'ya eres parte de #labelleza440|<<<NOTIFY|(asesora|coordinadora)[^\n]{0,50}ya tiene tus datos', todo, re.I))
+    # (8-dic) El aviso de «otro tema» (vendedor, proveedor) o de urgencia no son datos de una paciente
+    datos_dados = bool(re.search(r'ya eres parte de #labelleza440|(asesora|coordinadora)[^\n]{0,50}ya tiene tus datos', todo, re.I)) \
+        or any('<<<NOTIFY' in b and not re.search(r'otro_tema|urgencia', b, re.I) for b in bots)
     # Reclamo (28-nov, Dr.): también en el PRIMER mensaje (antes salía la bienvenida con precios, caso @titinas1111
     # «me programaron una valoración y no me la han hecho»). Cita/valoración que no se hizo → se piden datos para buscarla.
     if RE_RECLAMO.search(t):
@@ -506,7 +508,9 @@ def _cierre(cuerpo, history, mensaje):
     """Cierre del mensaje: menú si pide avanzar, corto si el bloque acaba de salir, completo si no."""
     from core.brain_cx import CIERRE_DUDAS
     # Ya dejó sus datos: no se le vuelven a ofrecer las opciones
-    if re.search(r'<<<NOTIFY|ya eres parte de #labelleza440|(asesora|coordinadora)[^\n]{0,50}ya tiene tus datos', '\n'.join(_textos_bot(history)), re.I):
+    _bots_c = _textos_bot(history)
+    if re.search(r'ya eres parte de #labelleza440|(asesora|coordinadora)[^\n]{0,50}ya tiene tus datos', '\n'.join(_bots_c), re.I) \
+            or any('<<<NOTIFY' in b and not re.search(r'otro_tema|urgencia', b, re.I) for b in _bots_c):
         # Si el mensaje termina preguntándole algo, no se le pega el recordatorio (queda raro después de una pregunta)
         return '' if cuerpo.rstrip().endswith('?') else CIERRE_POST
     if cuerpo.rstrip().endswith(':') or _pide_siguiente_paso(mensaje):
