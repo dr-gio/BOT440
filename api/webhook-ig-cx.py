@@ -60,7 +60,8 @@ def _extract_event(payload):
         page_id = str(payload.get('recipient_id', '') or payload.get('ig_account_id', ''))
         text = payload.get('text', '')
         if sender and text:
-            out.append({'igsid': sender, 'page_id': page_id, 'text': text, 'from_name': ''})
+            out.append({'igsid': sender, 'page_id': page_id, 'text': text, 'from_name': '',
+                        'media_url': payload.get('media_url') or None})   # (8-dic) audio de Instagram → se transcribe
         return out
 
     # ── Raw Meta webhook format ────────────────────────────────────────
@@ -177,8 +178,10 @@ class handler(BaseHTTPRequestHandler):
                 # (mismo bot y mismas reglas de red social; el lead queda en la conversación de TikTok)
                 bot = BrainCX()
                 bot._red = payload.get('red') if payload.get('red') in ('tiktok', 'facebook') else 'instagram'   # facebook = Messenger
+                _mu = ev.get('media_url') if ev['text'] == '[AUDIO]' else None
                 reply_text = bot.process(ev['igsid'], ev['from_name'], ev['text'], 'instagram_cx',
-                                         cuenta_receptora=cuenta, send=False)
+                                         cuenta_receptora=cuenta, send=False,
+                                         media_url=_mu, media_tipo='audio' if _mu else None)
             print(f"[WEBHOOK-IG-CX] Procesado OK reply_len={len(reply_text)}", flush=True)
             self._ok({'status': 'ok', 'reply': reply_text})
         except Exception as e:

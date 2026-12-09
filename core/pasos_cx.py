@@ -140,7 +140,7 @@ _CLAVES = [
     (r'lipo ?abdomino', 'lipoabdominoplastia'),
     (r'mommy|mam[aá] makeover', 'mommy_makeover'),
     (r'abdominoplast|abdomino\b|cirug[ií]a de abdomen', 'abdominoplastia'),
-    (r'lipotransfer|\bbbl\b|gl[uú]teos? con (mi )?(propia )?grasa', 'lipotransferencia'),
+    (r'lipotransfer|transferencia gl[uú]te|\bbbl\b|gl[uú]teos? con (mi )?(propia )?grasa', 'lipotransferencia'),
     (r'gluteoplastia|implantes? de gl[uú]te', 'gluteoplastia_implante'),
     (r'(cambi|recambi|renov|reemplaz)\w* (de |los |mis |las )*(implantes?|pr[oó]tesis)', 'cambio_implantes'),
     (r'explant|(retir|sac|quit)\w* (los |mis )?(implantes|pr[oó]tesis)', 'explantacion'),
@@ -163,6 +163,40 @@ def clave_de(texto):
         if re.search(patron, t):
             return clave
     return None
+
+
+# (8-dic, Dr.) Pide VARIAS cirugías en un mensaje («lipo con transferencia glútea, lipo en brazos y mastopexia»): antes el bot
+# solo hablaba de una (o de glúteos) y la conversación se enredaba. Ahora va una línea por cada una y una sola pregunta.
+RE_LIPO_BRAZOS = r'lipo\w*\s+(de|en)\s+(los\s+)?brazos'
+LIPO_BRAZOS = "La *lipo de brazos* retira la grasa localizada para *afinarlos*; si hay piel sobrante se combina con *braquioplastia*"
+
+
+def claves_en(texto):
+    """Procedimientos que nombra el mensaje, en el orden en que los dice (sin repetir los que ya incluye otro)."""
+    t = (texto or '').lower()
+    hallados = []
+    for patron, clave in _CLAVES:
+        m = re.search(patron, t)
+        if m and clave not in [c for _, c in hallados]:
+            hallados.append((m.start(), clave))
+    if re.search(RE_LIPO_BRAZOS, t):
+        hallados.append((re.search(RE_LIPO_BRAZOS, t).start(), 'lipo_brazos'))
+    claves = [c for _, c in sorted(hallados)]
+    if 'lipoabdominoplastia' in claves:
+        claves = [c for c in claves if c not in ('lipoescultura', 'abdominoplastia')]
+    if 'pexia' in claves:
+        claves = [c for c in claves if c != 'mamoplastia_aumento']
+    if 'lipo_brazos' in claves and 'lipoescultura' in claves and len(re.findall(r'\blipo', t)) < 2:
+        claves.remove('lipoescultura')   # «lipo en brazos» sola no es lipoescultura 360
+    return claves
+
+
+def que_es(clave):
+    """Primera frase de la ficha (qué es), para la lista corta."""
+    if clave == 'lipo_brazos':
+        return LIPO_BRAZOS
+    f = FICHAS.get(clave) or ''
+    return f.split(' ✨', 1)[0].strip() if f else ''
 
 
 def _titulo(clave):
@@ -361,6 +395,9 @@ def decidir_paso(history, texto):
         info = list(dict.fromkeys(info))
     if info:
         return {'paso': 'info_senos', 'temas': info}
+    _varias = [c for c in claves_en(t) if que_es(c)]
+    if len(_varias) >= 2 and not _es_pregunta(t) and 'Te cuento en corto de cada una' not in '\n'.join(bots[-2:]):
+        return {'paso': 'varios', 'claves': _varias}
     if MARCA_ORIENTAR in ultimo and not _es_pregunta(t):
         zona = next((z for z, txt in ORIENTAR.items() if txt.split('\n')[-1] in ultimo), None)
         return {'paso': 'recomendar', 'zona': zona}
@@ -516,6 +553,11 @@ def aplicar_paso(texto, paso, history, mensaje):
         return f"¡Ya tengo tus datos{coma}! ✅ Nuestra coordinadora de cirugía plástica te contactará muy pronto por aquí para agendar {que} 😊"
     if p == 'orientar':
         return ORIENTAR[paso['zona']]
+    if p == 'varios':
+        lineas = '\n'.join(f"• {que_es(c)}" for c in paso['claves'])
+        cuerpo = ("¡Claro! 💙 Te cuento en corto de cada una:\n\n" + lineas +
+                  "\n\nMuchas veces se pueden *combinar*; si conviene hacerlas juntas o por etapas lo define el Dr. Gio en tu valoración 👨‍⚕️")
+        return _con_cierre(cuerpo, history, mensaje).strip()
     if p == 'fotos':
         clave = paso.get('clave')
         if not clave:

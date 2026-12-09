@@ -25,7 +25,7 @@ from datetime import datetime as _dt, timezone as _tz, timedelta as _td
 from core.whapi import WhapiClient
 from core.alerta_ia import revisar_error_ia
 from core.instagram import InstagramClient
-from core.fichas_cx import FICHAS, expandir_fichas, bloque_precio, pide_precio
+from core.fichas_cx import FICHAS, expandir_fichas, bloque_precio, pide_precio, _PIE as _PIE_FICHA
 from core.pasos_cx import decidir_paso, instruccion_paso, aplicar_paso
 
 # Detección de mensajes "solo emojis" (👍😊🙏❤️✅, etc.).
@@ -640,6 +640,9 @@ DATOS:
   el NOTIFY.
 → Si escribe por Instagram o TikTok (no por WhatsApp), el *número de celular* es
   OBLIGATORIO junto con el nombre: sin él no le llega la bienvenida por WhatsApp.
+→ (8-dic, Dr.) Por Instagram, TikTok o Facebook responde CORTO: máximo 5 líneas y UNA sola pregunta al final.
+  Si nombra varios procedimientos, responde TODOS (una línea por cada uno), no solo uno. Nunca digas que un
+  procedimiento «es ideal para ti»: eso lo confirma el Dr. Gio en la valoración.
 → Si ya dijo el procedimiento, confírmalo y pregunta si le interesa otro.
 → La ciudad es donde VIVE el paciente.
 → Si falta el nombre, pídelo amablemente (una sola pregunta). NUNCA insistas
@@ -1166,6 +1169,49 @@ INTER_BIENVENIDA = (
 _NOMBRE_RED = {'instagram': 'Instagram', 'tiktok': 'TikTok', 'facebook': 'Facebook'}   # redes que atiende el mismo bot (3-dic-2026)
 
 
+def compactar_redes(texto):
+    """(8-dic, Dr.) Instagram, TikTok y Facebook: UN mensaje corto. Instagram parte los mensajes de más de 1000 caracteres y la
+    persona escribía en medio de las dos partes (parecía que contestaban dos bots). La ficha queda en su primera frase y el menú
+    grande pasa a la invitación corta; la información completa la da la coordinadora en la asesoría."""
+    if not texto:
+        return texto
+    texto = re.sub(r'\n*Por lo general es ideal para ti si:\n(?:✅[^\n]*(?:\n|$))+', '\n', texto)
+    texto = re.sub(r'^(🔬|🔗|⏱️)[^\n]*$', '', texto, flags=re.M)
+    texto = texto.replace(_PIE_FICHA, '')
+    if CIERRE_DUDAS in texto or BLOQUE_SIGUIENTE_PASO in texto:
+        texto = texto.replace(CIERRE_DUDAS, CIERRE_SUAVE).replace(BLOQUE_SIGUIENTE_PASO, CIERRE_SUAVE)
+        texto = re.sub(r'¿Tienes alguna (otra )?\*?pregunta o duda\*?[^\n]*\n+(?=' + re.escape(CIERRE_SUAVE[:30]) + ')', '', texto)
+    for c in (CIERRE_PASO_CORTO,):
+        texto = texto.replace(c, CIERRE_SUAVE)
+    # Una sola pregunta: si la respuesta ya pregunta algo, esa pregunta va al final y la invitación no pregunta otra cosa
+    if CIERRE_SUAVE in texto:
+        antes, despues = texto.split(CIERRE_SUAVE, 1)
+        preg = [l for l in antes.split('\n') if l.strip().endswith(('?', '? 😊', '?😊'))]
+        if preg:
+            cuerpo = antes
+            for l in preg:
+                cuerpo = cuerpo.replace(l, '', 1)
+            ult = preg[-1].strip()
+            m = re.match(r'^(.{1,25}?(?:💙|!))\s+(.+)$', ult)   # «Perfecto 💙 Y en cuanto…?» → el saludo arriba, la pregunta al final
+            if m:
+                ult = m.group(2)[0].upper() + m.group(2)[1:]
+                cuerpo = m.group(1) + '\n\n' + cuerpo.strip()
+            invita = CIERRE_SUAVE.replace(' (presencial o virtual). ¿Qué más te gustaría saber? 😊', ' (presencial o virtual) 😊')
+            texto = cuerpo.strip() + '\n\n' + invita + '\n\n' + ult + despues
+    texto = texto.replace('Te cuento un poco más de la cirugía:', '').replace(' ✨\n', ' ✨\n')
+    texto = re.sub(r'[ \t]+\n', '\n', texto)
+    texto = re.sub(r'\n{3,}', '\n\n', texto).strip()
+    # Seguro: si aún pasa de ~950 caracteres se quitan párrafos del medio (nunca la pregunta ni el pedido de datos)
+    partes = texto.split('\n\n')
+    while len('\n\n'.join(partes)) > 950 and len(partes) > 2:
+        medio = [i for i in range(1, len(partes) - 1)
+                 if not re.search(r'\?|nombre completo|whatsapp|https?://', partes[i], re.I)]
+        if not medio:
+            break
+        partes.pop(max(medio, key=lambda i: len(partes[i])))
+    return '\n\n'.join(partes)
+
+
 def ajustar_instagram(texto, tiktok=False):   # tiktok=True: cualquier red que no sea Instagram (TikTok, Facebook)
     """En Instagram la conversación sigue aquí, pero la asesora contacta por WhatsApp (decisión del Dr., 26-nov-2026)."""
     texto = re.sub(r'te contactar[aá] por aqu[ií]', 'te contactará por WhatsApp', texto)
@@ -1174,7 +1220,7 @@ def ajustar_instagram(texto, tiktok=False):   # tiktok=True: cualquier red que n
     texto = re.sub(r'📱 Tu n[uú]mero de \*celular\*', '📱 Tu número de *WhatsApp*', texto)
     if not tiktok:   # en TikTok sí sirve mostrarle el Instagram
         texto = texto.replace('📸 Instagram: *@drgiovannifuentes*\n', '')   # ya está en su Instagram
-    return texto
+    return compactar_redes(texto)
 
 
 def es_internacional(telefono, history=None, texto=''):
@@ -1333,7 +1379,8 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
     texto = re.sub(r'^\s*[-—_*]{3,}\s*$', '', texto, flags=re.M)   # separadores tipo "---"
     texto = re.sub(r'\*\*([^*\n]+)\*\*', r'*\1*', texto)   # negrita de WhatsApp es *texto*, no **texto**
     texto = _RE_PROMESA.sub('', texto)
-    texto = re.sub(r'\bes (perfect[ao]|lo mejor) para ti\b', 'puede ser una excelente opción', texto, flags=re.I)
+    # (8-dic) «es ideal para ti» suena a diagnóstico (eso lo dice el Dr. en la valoración); la ficha aprobada «Por lo general es ideal para ti si» se respeta
+    texto = re.sub(r'\bes (perfect[ao]|lo mejor|(?<!general es )ideal)(?= para ti)( para ti)?(?! si\b)', 'puede ser una excelente opción', texto, flags=re.I)
     if not _RE_TECNO.search(mensaje_paciente or ''):
         # Elimina las frases que mencionan tecnologías si el paciente no preguntó por ellas
         # (línea por línea; las líneas 🔬 de las fichas aprobadas se respetan)
@@ -4188,7 +4235,7 @@ class BrainCX:
                     )
                 else:
                     reply = (
-                        f"{_saludo} 💙 Por aquí no puedo evaluar imágenes, pero tu caso "
+                        f"{_saludo} 💙 Por aquí no puedo revisar fotos ni videos, pero tu caso "
                         "lo pueden revisar contigo:\n\n"
                         "✅ *Asesoría virtual gratuita* 💻\n"
                         "Con nuestra coordinadora de cirugía plástica, por videollamada y sin compromiso.\n\n"
@@ -4760,7 +4807,8 @@ class BrainCX:
 
         # Mensajes seguidos ("Hola" + "quiero info" en segundos): se espera un momento y responde
         # SOLO el último, con todo el historial (antes salían dos bienvenidas o respuestas repetidas).
-        if send and not self._es_canal_instagram(canal) and not getattr(self, '_apoyo_cron', False):
+        # (8-dic, Dr.: «está como loco contestando») En Instagram también: quien manda 5 mensajes seguidos recibe UNA respuesta
+        if (send or self._es_canal_instagram(canal)) and not getattr(self, '_apoyo_cron', False):
             time.sleep(_espera_fragmento(text))
             if self._hay_entrante_mas_nuevo(sender_id, canal, text):
                 print(f"[CX] {sender_id}: llegó otro mensaje después de este — responde ese", flush=True)
@@ -5396,7 +5444,7 @@ class BrainCX:
         # Mientras se escribía esta respuesta pudo llegar otro mensaje (ej. "Buenos días" y a los 10 s
         # "quiero información"): no se envía nada; responde la del último mensaje, con todo junto.
         # Sin esto salían dos respuestas seguidas y la segunda no tenía sentido.
-        if send and user_facing and not self._es_canal_instagram(canal) and self._hay_entrante_mas_nuevo(sender_id, canal, text):
+        if user_facing and (send or self._es_canal_instagram(canal)) and self._hay_entrante_mas_nuevo(sender_id, canal, text):
             print(f"[CX] {sender_id}: llegó otro mensaje mientras se respondía — se descarta esta respuesta", flush=True)
             return ''
 
