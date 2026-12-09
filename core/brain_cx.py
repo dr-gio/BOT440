@@ -570,6 +570,9 @@ La consulta es independiente del valor de la cirugía.
   interesa (si ya lo dijo, SIEMPRE con su cifra; levantamiento = pexia) y la
   consulta (la consulta es valor fijo, sin «desde»). Escribe SOLO la cifra en
   pesos y NUNCA escribas dólares tú: el sistema agrega los dólares al lado.
+→ (8-dic) Lo mismo si pregunta en PESOS MEXICANOS o EUROS: NUNCA conviertas tú a ninguna
+  moneda (ni MXN, ni euros, ni dólares). Escribe la cifra en pesos colombianos (o el US$ 50 de
+  la consulta virtual del exterior) y el sistema agrega al lado dólares y su moneda con la tasa del día.
 
 Cuando das un valor "desde", el sistema agrega solo una línea de
 financiación (Planifica tu cirugía + Finanmed): NO la escribas tú.
@@ -1223,6 +1226,49 @@ def ajustar_instagram(texto, tiktok=False):   # tiktok=True: cualquier red que n
     return compactar_redes(texto)
 
 
+_FX_CACHE = {'tasas': {}, 'hasta': 0.0}
+# (8-dic, Dr.) Pacientes de México preguntan «¿cuánto en pesos mexicanos?»: además de dólares, su moneda
+_MONEDAS = {'MXN': ('MX$', r'mexican|\bmxn\b|pesos? (de )?m[eé]xico'),
+            'EUR': ('€', r'\beuros?\b|\beur\b')}
+_PREFIJO_MONEDA = {'52': 'MXN', '34': 'EUR'}
+
+
+def tasa_usd(moneda):
+    """Cuántas unidades de la moneda vale 1 dólar (open.er-api.com, gratis, caché 6 h). 0 si no se pudo."""
+    if not (_FX_CACHE['tasas'] and _FX_CACHE['hasta'] > time.time()):
+        try:
+            req = urllib.request.Request('https://open.er-api.com/v6/latest/USD', headers={'User-Agent': 'BOT440/1.0'})
+            with urllib.request.urlopen(req, timeout=6) as r:
+                _FX_CACHE.update(tasas=json.loads(r.read()).get('rates') or {}, hasta=time.time() + 6 * 3600)
+        except Exception as e:
+            print(f"[CX] tasas error: {e}", flush=True)
+    return float(_FX_CACHE['tasas'].get(moneda) or 0)
+
+
+def moneda_local(telefono, history=None, texto=''):
+    """'MXN'/'EUR' si la persona pidió esa moneda o escribe desde ese país; None si no."""
+    dicho = ' '.join(m.get('content', '') for m in (history or []) if m.get('role') == 'user' and isinstance(m.get('content'), str)) + ' ' + (texto or '')
+    for cod, (_, rx) in _MONEDAS.items():
+        if re.search(rx, dicho, re.I):
+            return cod
+    t = re.sub(r'\D', '', str(telefono or '').split('@')[0])
+    if 11 <= len(t) <= 13:
+        for pref, cod in _PREFIJO_MONEDA.items():
+            if t.startswith(pref):
+                return cod
+    return None
+
+
+def _en_local(usd, local):
+    """« · MX$ 18.000» (aprox.) o '' si no hay moneda/tasa."""
+    tasa = tasa_usd(local) if local else 0
+    if not tasa:
+        return ''
+    v = usd * tasa
+    paso = 1000 if v >= 100_000 else (100 if v >= 10_000 else 10)
+    return f" · {_MONEDAS[local][0]} {round(v / paso) * paso:,.0f}".replace(',', '.')
+
+
 def es_internacional(telefono, history=None, texto=''):
     """Escribe desde otro país: llegó por la pauta internacional o su número no es de Colombia (+57)."""
     t = re.sub(r'\D', '', str(telefono or '').split('@')[0])
@@ -1232,7 +1278,7 @@ def es_internacional(telefono, history=None, texto=''):
     return any(k in _sin_tildes(primero or '') for k in _INTER_KW)
 
 
-def ajustar_internacional(texto):
+def ajustar_internacional(texto, local=None):
     """A quien está en otro país: la valoración con el Dr. solo virtual, a US$ 50 (precio fijo del Dr. para el exterior, 22-nov-2026), y cada precio con su valor en dólares."""
     texto = re.sub(r'[Pp]resencial \*\$250\.000\* · [Vv]irtual \*\$160\.000\*', 'Virtual *US$ 50*, por videollamada desde tu país', texto)
     texto = re.sub(r'presencial \*\$250\.000\* o virtual \*\$160\.000\*', 'virtual *US$ 50*, por videollamada desde tu país', texto)
@@ -1241,9 +1287,15 @@ def ajustar_internacional(texto):
     texto = re.sub(r'\*?\$\s?160\.000\*?(\s*\((?:aprox\.?|aproximadamente)?\s*US\$\s?\d+\))?', '*US$ 50*', texto)
     # (25-nov) agregar_usd borra los dólares que escribe la IA: se protege el US$ 50 del sistema (antes quedaba
     # «Valoración con el Dr., por videollamada desde tu país)» sin precio)
+    # (8-dic, caso Maty) «*$950 MXN (US$ 50)*» que escribe la IA para la consulta → el US$ 50 del sistema
+    texto = re.sub(r'(?:aproximadamente\s*)?\*?(?:MX\$|\$|€)?\s*[\d.,]+\s*(?:MXN|pesos mexicanos|EUR|euros)\*?\s*\(?\s*(?:aprox\.?\s*)?(?:USD|US\$)\s*50\s*\)?\*?',
+                   '*US$ 50*', texto, flags=re.I)
     texto = texto.replace('*US$ 50*', '\x00VALEXT\x00')
-    texto = agregar_usd(texto)
-    return texto.replace('\x00VALEXT\x00', '*US$ 50*')
+    texto = agregar_usd(texto, local)
+    # Si aun así quedó «la valoración … cuesta.» sin valor, va el US$ 50
+    texto = re.sub(r'(valoraci[oó]n[^\n]{0,60}?\b(?:cuesta|vale|es de))(?:\s+aproximadamente)?\s*[*$]*\s*(?=[.,\n])', lambda m: m.group(1) + ' \x00VALEXT\x00', texto, flags=re.I)
+    _ext = _en_local(50, local)
+    return texto.replace('\x00VALEXT\x00', f'*US$ 50*{" (aprox." + _ext[2:] + ")" if _ext else ""}')
 
 
 _RE_DOLARES = re.compile(r'd[oó]lar|\busd\b|us\s*\$|\bu\$', re.I)
@@ -1261,18 +1313,28 @@ _RE_USD_DE_LA_IA = re.compile(
     r'(?:\s*y\s*\*?(?:USD|US\$|U\$)\s*\$?\s*[\d.,]+\*?)?(?:\s*respectivamente)?\)?', re.I)
 
 
-def agregar_usd(texto):
+_RE_OTRA_MONEDA_IA = re.compile(
+    r',?\s*\(?(?:lo que equivale a|que equivale a|equivalente a|equivale a|aproximadamente|aprox\.?|unos|alrededor de|cerca de)?\s*'
+    r'\*?(?:MX\$|\$|€)?\s*[\d.,]+\s*(?:MXN|pesos mexicanos|EUR|euros)\*?'
+    r'(?:\s*\(?(?:aprox\.?\s*)?(?:USD|US\$)\s*[\d.,]+\)?\*?)?\)?', re.I)
+
+
+def agregar_usd(texto, local=None):
     """Cada precio en pesos con su valor aproximado en dólares al lado (TRM del día).
     Los dólares que haya escrito la IA se quitan (los calcula mal); quedan solo los del sistema."""
     trm = trm_hoy()
     if trm:
+        # (8-dic, caso Maty) La IA también convertía a pesos mexicanos y al borrar sus dólares quedaba «cuesta aproximadamente *$.»:
+        # se borra completa su conversión a otra moneda («*$950 MXN (US$ 50)*», «unos 900 pesos mexicanos»)
+        texto = _RE_OTRA_MONEDA_IA.sub('', texto)
         texto = _RE_USD_DE_LA_IA.sub('', texto)
         def _usd(m):
             valor = float(re.sub(r'[^\d]', '', m.group(2)) or 0)
             if valor < 100_000 or re.match(r'\*?\s*\(?\s*(aprox|about|≈|~)?\.?\s*US\$', texto[m.end():m.end() + 25], re.I):
                 return m.group(0)
             paso = 100 if valor >= 10_000_000 else 10
-            return f"{m.group(0)} (aprox. US$ {round(valor / trm / paso) * paso:,.0f})".replace(',', '.')
+            usd = round(valor / trm / paso) * paso
+            return f"{m.group(0)} (aprox. US$ {usd:,.0f}".replace(',', '.') + _en_local(valor / trm, local) + ")"
         texto = re.sub(r'(\$\s*)(\d{1,3}(?:\.\d{3}){1,})\*?(?:\s*pesos(?:\s+colombianos)?\*?|\s*\(pesos colombianos\))?', _usd, texto)
     return texto
 
@@ -5515,10 +5577,12 @@ class BrainCX:
             for _c in (CIERRE_DUDAS, BLOQUE_SIGUIENTE_PASO, CIERRE_PASO_CORTO, CIERRE_SUAVE, MENU_OPCIONES, CIERRE_CORTO):
                 user_facing = user_facing.replace(_c, '')
             user_facing = re.sub(r'\n{3,}', '\n\n', user_facing).strip()
-        if user_facing and es_internacional('' if self._es_canal_instagram(canal) else sender_id, history, text):
-            user_facing = ajustar_internacional(user_facing)
-        elif user_facing and pide_dolares(history, text):
-            user_facing = agregar_usd(user_facing)
+        _tel_m = '' if self._es_canal_instagram(canal) else sender_id
+        _local = moneda_local(_tel_m, history, text)
+        if user_facing and es_internacional(_tel_m, history, text):
+            user_facing = ajustar_internacional(user_facing, _local)
+        elif user_facing and (pide_dolares(history, text) or _local):
+            user_facing = agregar_usd(user_facing, _local)
         # (8-dic) Otro tema (vendedor, proveedor, empleo…): solo el mensaje aprobado, sin menú de asesoría ni «ya tiene tus datos»
         if user_facing and notify and 'otro_tema' in notify.lower():
             user_facing = "¡Gracias por escribirnos! 💙 Le paso tu mensaje a nuestro equipo y *te contactarán por aquí* muy pronto 😊"

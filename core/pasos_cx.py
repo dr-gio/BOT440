@@ -382,7 +382,7 @@ def decidir_paso(history, texto):
         return {'paso': 'info_senos', 'temas': tecno}
     contexto_explant = re.search(r'explant|retir\w* (los |mis )?implantes|sacar (los |mis )?implantes|asia|enfermedad del implante', t + '\n' + '\n'.join(bots[-2:]), re.I)
     if contexto_explant and (pregunta_info or re.search(r'asia|s[ií]ntomas', t, re.I)):
-        if re.search(r'asia|enfermedad del implante|\bbii\b|s[ií]ntoma|autoinmun|cansancio|enferm', t, re.I): info.append('asia')
+        if re.search(r'\basia\b|enfermedad del implante|\bbii\b|s[ií]ntoma|autoinmun|cansancio|enferm', t, re.I): info.append('asia')
         if re.search(r'c[oó]mo (queda|quedan)|reconstru|sin implante|vac[ií]o|ca[ií]d|volumen|grasa|lipotransfer|pexia|t[eé]cnica|cicatri|forma', t, re.I):
             info.append('reconstruccion')
     elif pregunta_info and contexto_senos:
