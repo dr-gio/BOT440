@@ -149,6 +149,17 @@ def _quiere_cupo(texto):
 
 _RE_OTRA_CX = re.compile(r'reduc|reduz|me quiten|quitarme|sin poner|no (quiero|me) (que me )?(pongan|aument)|sin aument|pexia|levant|caid|explant|retir|cambio de (implante|protesis)|abdomin|glute|bbl|ginecom|sin (implante|protesis)|realce|maxtopex|'
                          r'blefar|papada|otoplast|rino|lifting|brazo')
+# (12-dic, Dr.) Otra parte del cuerpo que no es lipo ni senos (caso oreja rota por arete): la persona vino por la pauta
+# pero pregunta por otra cosa → se suelta la promo y se le responde lo suyo. Solo cuenta si NO habla también de lipo/senos.
+_RE_OTRA_ZONA = re.compile(r'oreja|lobulo|arete|nariz|parpado|\bojos\b|ojeras|bolsas (de los|debajo)|labios?\b|cicatri|lunar|verruga|quiste|lipoma|'
+                           r'botox|toxina|relleno|hialuronic|menton|pomulo|cejas?\b|frente\b|cuello|vagin|labioplast|ninfoplast|bichect|'
+                           r'hernia|ombligo|cara\b|rostro|facial|piel de la cara|manchas')
+_RE_LIPO_MAMO = re.compile(r'lipo|grasa|abdomen|barriga|cintura|mamo|seno|busto|pecho|mama|implante|aumento')
+
+
+def _es_otra_cx(t):
+    """t sin tildes: pide otra cirugía (reducción, pexia…) u otra parte del cuerpo que no es lipo ni senos."""
+    return bool(_RE_OTRA_CX.search(t) or (_RE_OTRA_ZONA.search(t) and not _RE_LIPO_MAMO.search(t)))
 
 
 def _promo_otra_cx(history, text=''):
@@ -156,14 +167,14 @@ def _promo_otra_cx(history, text=''):
     aumento: el texto de lo que pidió; '' si no. Esa persona va por el flujo general (asesoría / valoración), sin la promo."""
     # Lo que pide AHORA (aunque antes haya escogido un cupo): «me puede cotizar reducción de senos» (24-nov, caso Delfa)
     ahora = _sin_tildes(re.sub(r'^\[[^\]]{1,80}\]:\s*', '', text or ''))
-    if ahora and _RE_OTRA_CX.search(ahora):
+    if ahora and _es_otra_cx(ahora):
         return (text or '').strip()[:80]
     if _promo_de_historial(history) not in (None, ''):
         return ''
     textos = [m.get('content') for m in (history or []) if m.get('role') == 'user' and isinstance(m.get('content'), str)] + [text or '']
     for t in textos:
         tt = _sin_tildes(re.sub(r'^\[[^\]]{1,80}\]:\s*', '', t or ''))
-        if _RE_OTRA_CX.search(tt):
+        if _es_otra_cx(tt):
             return (t or '').strip()[:80]
     return ''
 
@@ -173,7 +184,7 @@ def _promo_eleccion(texto):
     t = _sin_tildes(re.sub(r'^\[[^\]]{1,80}\]:\s*', '', texto or ''))
     # Otra cirugía (reducción, pexia, explante…) o una pregunta larga: NO es escoger del menú de la promo; responde la IA
     # (23-nov: «me gustaría una reducción de seno, cuánto cuesta» se tomó como mamoplastia de aumento)
-    if _RE_OTRA_CX.search(t):
+    if _es_otra_cx(t):
         return None
     if len(t) > 30 and re.search(r'cuanto|donde|como|cuesta|precio|valor|ubicad|queda', t):
         return None
@@ -519,7 +530,11 @@ el sistema las agrega.
   mamario» o «grasa a los senos» NO es la glútea: es aumento de senos con su
   propia grasa → <<<FICHA:mamoplastia_aumento>>> y explica que también se puede con su grasa); pecho en
   hombre → ginecomastia; papada → lipo de papada; párpados → blefaroplastia;
-  orejas → otoplastia. Si no estás seguro, NO adivines: explica lo más
+  orejas → otoplastia. OJO: el *lóbulo* de la oreja roto, rasgado o estirado por
+  aretes NO es otoplastia: es *reparación del lóbulo de la oreja* (cirugía menor,
+  corta, con anestesia local, se va el mismo día). NO le des el precio de la
+  otoplastia ni otra cifra: el valor se define en la asesoría virtual gratuita o
+  en la valoración. Si no estás seguro, NO adivines: explica lo más
   probable, pregunta para confirmar o remite a la asesoría virtual gratuita.
 → Procedimiento o técnica que no esté en tu lista: no inventes si el Dr.
   lo hace; explica breve y remite a la asesoría virtual gratuita.
