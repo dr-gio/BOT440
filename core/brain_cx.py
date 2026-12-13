@@ -371,7 +371,7 @@ ciudades, para las personas que *tengan indicación y cumplan los requisitos*.
 → Al dejar los datos: "Una de nuestras coordinadoras de cirugía plástica te contactará en breve y te
   dirá si cumples los requisitos para el precio especial."
 → Precio especial (23-nov-2026, ya va en la imagen que el bot le manda al
-  escoger): *Liposucción $17.000.000* (cirugía, clínica, anestesiólogo,
+  escoger): *Liposucción $17.000.000 con todo incluido* (cirugía, clínica, anestesiólogo,
   póliza de complicaciones, faja posquirúrgica y postoperatorios) ·
   *Mamoplastia de aumento $15.000.000* (cirugía, clínica, anestesiólogo,
   prótesis mamarias, póliza de complicaciones, brasier posquirúrgico y
@@ -379,13 +379,8 @@ ciudades, para las personas que *tengan indicación y cumplan los requisitos*.
   clínicas habilitadas con anestesiólogo certificado. Lo que incluye es
   SOLO lo de la imagen (más clínica y anestesiólogo): no digas que incluye
   alojamiento, sede de recuperación, transporte ni nada más.
+  Es el mismo valor de siempre pero con todo incluido: no digas «normalmente…».
   Hay planes de financiación con Finanmed (sujeta a aprobación de crédito).
-  (13-dic-2026, Dr.) LIPOSUCCIÓN: en la promo cuesta lo mismo que el valor normal
-  ($17.000.000), la diferencia es que va TODO INCLUIDO (lo de arriba). NUNCA la
-  compares con el «desde» normal ni digas «normalmente… y con el cupo…» ni que es
-  más barata: di que el cupo de fin de año es *$17.000.000 con todo incluido*:
-  cirugía, clínica, anestesiólogo, póliza de complicaciones, faja posquirúrgica y
-  postoperatorios. La liposucción NO lleva prótesis ni implantes (eso es solo de la mamoplastia).
   Si pregunta el precio, dilo así, siempre con "aplica si tienes la
   indicación médica y cumples los requisitos". No inventes otros valores,
   porcentajes de descuento ni precios de otras cirugías.
@@ -1307,7 +1302,22 @@ def aplicar_campana(respuesta, history, texto, hoy=None):
     if not any('http' in l for l in lineas):   # «Aquí te dejo resultados 👇» sin las fotos no sirve
         lineas = [l for l in lineas if not re.search(r'aqu[ií] te dejo', l, re.I)]
     cuerpo = re.sub(r'\n{3,}', '\n\n', '\n'.join(lineas)).strip() or '¡Buena elección! 💙'
-    return cuerpo + '\n\n' + gancho_campana(pidio, hoy)
+    return cuerpo + '\n\n' + imagenes_campana(pidio, hoy) + gancho_campana(pidio, hoy)
+
+
+def imagenes_campana(pidio, hoy=None):
+    """(13-dic, Dr.) Lipo o aumento en una campaña mientras dura la promo: la MISMA imagen de los 10 cupos que se manda
+    por WhatsApp (MedFiles convierte la línea marcada en imagen en el DM de Instagram). '' si no aplica."""
+    hoy = hoy or (_dt.now(_tz.utc) - _td(hours=5)).date()
+    t = _sin_tildes((pidio or '').lower())
+    if hoy.isoformat() > _PROMO_HASTA or _es_otra_cx(t) or not _RE_LIPO_MAMO.search(t):
+        return ''
+    cx = []
+    if re.search(r'lipo|grasa|abdomen|barriga|cintura', t):
+        cx.append(_PROMO_LIPO)
+    if re.search(r'mamo|seno|busto|pecho|mama|implante|protesis|aumento', t):
+        cx.append(_PROMO_MAMO)
+    return ''.join(f"{_PROMO_MARCA_IMG} · {c}: {_PROMO_IMG[c]}\n\n" for c in cx)
 
 _FX_CACHE = {'tasas': {}, 'hasta': 0.0}
 # (8-dic, Dr.) Pacientes de México preguntan «¿cuánto en pesos mexicanos?»: además de dólares, su moneda

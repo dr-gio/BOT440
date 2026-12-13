@@ -623,18 +623,25 @@ for _n in ('ig_campana_lipo', 'ig_campana_abdomen', 'ig_campana_saludo', 'ig_cam
     CANAL[_n] = 'instagram_cx'; CHATS[_n] = ('1529897497728498', '')
     PREVIOS[_n] = [('entrante', _COMENT_YO), ('saliente', _PRIV_YO)]
 ESCENARIOS['ig_campana_lipo'] = [
-    ('Lipo', [('gancho de cupos de fin de año', lambda r: re.search(r'cupos de fin de año con todo incluido', r, re.I)), ('pide nombre, ciudad y WhatsApp', _pide_datos),
+    ('Lipo', [('manda la imagen de la promo de lipo', lambda r: '10-cupos-liposuccion-bot.png' in r and '10-cupos-mamoplastia' not in r), ('gancho de cupos de fin de año', lambda r: re.search(r'cupos de fin de año con todo incluido', r, re.I)), ('pide nombre, ciudad y WhatsApp', _pide_datos),
               ('sin la bienvenida larga', lambda r: 'Centro de Atención' not in r), ('no pregunta de más', _una_pregunta)]),
     ('Ana Ruiz, Barranquilla, 3109876543', [('crea el lead con su WhatsApp', _lead_ig('3109876543'))]),
 ]
 ESCENARIOS['ig_campana_abdomen'] = [
-    ('Una abdominoplastia, tuve 2 hijos', [('gancho de cierre de año (sin cupos)', lambda r: re.search(r'cierre de año', r, re.I) and 'cupos' not in r.lower()),
+    ('Una abdominoplastia, tuve 2 hijos', [('sin imagen de promo', lambda r: '10-cupos-' not in r), ('gancho de cierre de año (sin cupos)', lambda r: re.search(r'cierre de año', r, re.I) and 'cupos' not in r.lower()),
                                           ('pide nombre, ciudad y WhatsApp', _pide_datos), ('sin la bienvenida larga', lambda r: 'Centro de Atención' not in r)]),
     ('Laura Pérez de Cartagena 3001234567', [('crea el lead con su WhatsApp', _lead_ig('3001234567'))]),
 ]
 ESCENARIOS['ig_campana_saludo'] = [
     ('Hola doc, siii', [('todavía no hay gancho: pregunta la cirugía', lambda r: 'cierre de año' not in r and 'fin de año' not in r)]),
-    ('Quiero levantar los senos', [('ahora sí el gancho y los datos', lambda r: re.search(r'cierre de año|fin de año', r, re.I) and _pide_datos(r))]),
+    ('Quiero levantar los senos', [('sin imagen de promo (pexia no está en la promo)', lambda r: '10-cupos-' not in r), ('ahora sí el gancho y los datos', lambda r: re.search(r'cierre de año|fin de año', r, re.I) and _pide_datos(r))]),
+]
+for _n in ('ig_campana_senos',):
+    CANAL[_n] = 'instagram_cx'; CHATS[_n] = ('1529897497728498', '')
+    PREVIOS[_n] = [('entrante', _COMENT_YO), ('saliente', _PRIV_YO)]
+ESCENARIOS['ig_campana_senos'] = [
+    ('Aumento de senos', [('manda la imagen de la mamoplastia', lambda r: '10-cupos-mamoplastia-bot.png' in r and '10-cupos-liposuccion' not in r), ('pide los datos', _pide_datos)]),
+    ('Y cuánto vale?', [('no repite la imagen', lambda r: '10-cupos-' not in r)]),
 ]
 ESCENARIOS['ig_campana_promo_pregunta'] = [
     ('Lipo', [('pide los datos', _pide_datos)]),
