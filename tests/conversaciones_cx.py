@@ -623,7 +623,7 @@ for _n in ('ig_campana_lipo', 'ig_campana_abdomen', 'ig_campana_saludo', 'ig_cam
     CANAL[_n] = 'instagram_cx'; CHATS[_n] = ('1529897497728498', '')
     PREVIOS[_n] = [('entrante', _COMENT_YO), ('saliente', _PRIV_YO)]
 ESCENARIOS['ig_campana_lipo'] = [
-    ('Lipo', [('gancho de cupos de fin de año', lambda r: re.search(r'cupos de fin de año', r, re.I)), ('pide nombre, ciudad y WhatsApp', _pide_datos),
+    ('Lipo', [('gancho de cupos de fin de año', lambda r: re.search(r'cupos de fin de año con todo incluido', r, re.I)), ('pide nombre, ciudad y WhatsApp', _pide_datos),
               ('sin la bienvenida larga', lambda r: 'Centro de Atención' not in r), ('no pregunta de más', _una_pregunta)]),
     ('Ana Ruiz, Barranquilla, 3109876543', [('crea el lead con su WhatsApp', _lead_ig('3109876543'))]),
 ]
@@ -638,7 +638,7 @@ ESCENARIOS['ig_campana_saludo'] = [
 ]
 ESCENARIOS['ig_campana_promo_pregunta'] = [
     ('Lipo', [('pide los datos', _pide_datos)]),
-    ('Y cuánto vale?', [('responde el precio', lambda r: '$' in r), ('no repite el pedido de datos de campaña', lambda r: 'mi equipo te escribe para contarte todo' not in r)]),
+    ('Y cuánto vale?', [('responde el precio', lambda r: '$' in r), ('no compara con el precio normal', lambda r: not re.search(r'normalmente', r, re.I)), ('no repite el pedido de datos de campaña', lambda r: 'mi equipo te escribe para contarte todo' not in r)]),
 ]
 
 # (13-dic-2026) Felicitación como primer mensaje: gracias corto, sin la bienvenida larga

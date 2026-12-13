@@ -380,6 +380,12 @@ ciudades, para las personas que *tengan indicación y cumplan los requisitos*.
   SOLO lo de la imagen (más clínica y anestesiólogo): no digas que incluye
   alojamiento, sede de recuperación, transporte ni nada más.
   Hay planes de financiación con Finanmed (sujeta a aprobación de crédito).
+  (13-dic-2026, Dr.) LIPOSUCCIÓN: en la promo cuesta lo mismo que el valor normal
+  ($17.000.000), la diferencia es que va TODO INCLUIDO (lo de arriba). NUNCA la
+  compares con el «desde» normal ni digas «normalmente… y con el cupo…» ni que es
+  más barata: di que el cupo de fin de año es *$17.000.000 con todo incluido*:
+  cirugía, clínica, anestesiólogo, póliza de complicaciones, faja posquirúrgica y
+  postoperatorios. La liposucción NO lleva prótesis ni implantes (eso es solo de la mamoplastia).
   Si pregunta el precio, dilo así, siempre con "aplica si tienes la
   indicación médica y cumples los requisitos". No inventes otros valores,
   porcentajes de descuento ni precios de otras cirugías.
@@ -1270,7 +1276,7 @@ def gancho_campana(texto_paciente, hoy=None):
     t = _sin_tildes((texto_paciente or '').lower())
     promo = hoy.isoformat() <= _PROMO_HASTA and _RE_LIPO_MAMO.search(t) and not _es_otra_cx(t)
     if promo:
-        return ("Y llegas en buen momento: hasta el 31 de diciembre tengo *cupos de fin de año con precio especial* "
+        return ("Y llegas en buen momento: hasta el 31 de diciembre tengo *cupos de fin de año con todo incluido* "
                 "para liposucción y aumento mamario ✨ " + _PEDIDO_CAMPANA)
     if hoy.month == 12:
         return (f"Aprovecha este cierre de año para dejar lista tu valoración y empezar el {hoy.year + 1} con tu cirugía en agenda ✨ "
