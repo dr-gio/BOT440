@@ -108,7 +108,9 @@ def _promo_lista(eleccion):
 _NO_NOMBRE = re.compile(r'\b(quiero|cuanto|cuesta|precio|valor|hola|buen[oa]s?|gracias|como|donde|cuando|info|informacion|'
                         r'cupos?|si|no|ok|listo|dale|claro|bien|vale|pago|tengo|soy de|vivo|necesito|puedo|me interesa|'
                         r'ya|que|cual|porque|por que|las dos|ambas|uno|dos|millones?|mil|pesos|pero|audio|foto|imagen|'
-                        r'ano|otro|otra|despues|luego|mes|meses|semana|bebe|hij[oa]s?|tiempo|ahora|momento|manana|tambien|todavia|aun)\b'
+                        r'ano|otro|otra|despues|luego|mes|meses|semana|bebe|hij[oa]s?|tiempo|ahora|momento|manana|tambien|todavia|aun|'
+                        # (13-dic, caso «Perdón presencial» → «¡Perfecto, Perdón!»)
+                        r'perdon|disculp\w*|presencial|virtual|perfecto|excelente|genial|asesoria|valoracion|consulta)\b'
                         # (25-nov) nacionalidades: «Soy mexicana» no es un nombre
                         r'|\b(mexican[oa]s?|colombian[oa]s?|venezolan[oa]s?|panamen[oa]s?|peruan[oa]s?|ecuatorian[oa]s?|chilen[oa]s?|'
                         r'argentin[oa]s?|espanol[a]?|american[oa]s?|estadounidense|dominican[oa]s?|costarricense|cuban[oa]s?|'
@@ -1241,6 +1243,66 @@ def ajustar_instagram(texto, tiktok=False):   # tiktok=True: cualquier red que n
     return compactar_redes(texto)
 
 
+
+# ── CAMPAÑA (13-dic-2026, Dr.) ─────────────────────────────────────────────────────────────────────────────────────────
+# Llegó por un comentario en una publicación que pedía «Comenta X» (MedFiles marca el comentario con [CAMPAÑA: X] y le
+# mandó el privado «¿qué cirugía te gustaría hacerte?»). Cuando dice la cirugía: una línea de la cirugía + gancho de
+# temporada + pedido de nombre, ciudad y WhatsApp, una sola vez. El resto del flujo (DM directo, WhatsApp, TikTok…) no cambia.
+_RE_CX_CAMPANA = re.compile(r'lipo|grasa|abdom|barriga|cintura|mamo|seno|busto|pecho|mama|implante|protesis|aumento|reduc|pexia|levant|'
+                            r'caid|explant|glute|cola|bbl|transfer|mommy|post ?parto|rino|nariz|parpad|blefar|papada|lifting|brazo|'
+                            r'ginecom|otoplast|oreja|bichect|cirug|operar|procedimiento|cuerpo')
+_PEDIDO_CAMPANA = "Déjame tu *nombre*, *ciudad* y *WhatsApp*, y mi equipo te escribe para contarte todo 😊"
+
+
+def campana_de(history):
+    """La palabra de la campaña si la conversación empezó por un comentario de campaña; None si no."""
+    for m in history or []:
+        c = m.get('content')
+        if m.get('role') == 'user' and isinstance(c, str) and '[Comentó en una publicación de Instagram' in c:
+            mm = re.search(r'\[CAMPAÑA: ([^\]]{1,30})\]', c)
+            return mm.group(1).strip() if mm else None
+    return None
+
+
+def gancho_campana(texto_paciente, hoy=None):
+    """Gancho de temporada según la fecha (Colombia) y lo que pidió (los cupos de fin de año solo para lipo y aumento)."""
+    hoy = hoy or (_dt.now(_tz.utc) - _td(hours=5)).date()
+    t = _sin_tildes((texto_paciente or '').lower())
+    promo = hoy.isoformat() <= _PROMO_HASTA and _RE_LIPO_MAMO.search(t) and not _es_otra_cx(t)
+    if promo:
+        return ("Y llegas en buen momento: hasta el 31 de diciembre tengo *cupos de fin de año con precio especial* "
+                "para liposucción y aumento mamario ✨ " + _PEDIDO_CAMPANA)
+    if hoy.month == 12:
+        return (f"Aprovecha este cierre de año para dejar lista tu valoración y empezar el {hoy.year + 1} con tu cirugía en agenda ✨ "
+                + _PEDIDO_CAMPANA)
+    if hoy.month == 1:
+        return "Empieza el año con tu valoración lista ✨ " + _PEDIDO_CAMPANA
+    return _PEDIDO_CAMPANA
+
+
+def aplicar_campana(respuesta, history, texto, hoy=None):
+    """Respuesta del bot en una conversación de campaña: si ya dijo la cirugía y aún no dejó datos, la explicación corta
+    + el gancho + el pedido de datos (en lugar de la invitación y las preguntas de orientación). Si no aplica, igual."""
+    if not respuesta or not campana_de(history):
+        return respuesta
+    bots = [m.get('content') or '' for m in history if m.get('role') == 'assistant' and isinstance(m.get('content'), str)]
+    if any('<<<NOTIFY' in b or _PEDIDO_CAMPANA[:30] in b for b in bots) or re.search(r'nombre completo|<<<NOTIFY', respuesta, re.I):
+        return respuesta   # ya dejó datos, ya se le pidieron o el bot ya los está pidiendo
+    if re.search(r'\d{7,}', re.sub(r'\D', '', texto or '') or ''):
+        return respuesta   # está dejando su número
+    usuarios = [m.get('content') for m in history if m.get('role') == 'user' and isinstance(m.get('content'), str)
+                and '[Comentó en una publicación de Instagram' not in m['content']] + [texto or '']
+    pidio = ' '.join(_sin_tildes(re.sub(r'^\[[^\]]{1,80}\]:\s*', '', u or '').lower()) for u in usuarios)
+    if not _RE_CX_CAMPANA.search(pidio):
+        return respuesta   # todavía no dice qué cirugía: el bot le sigue preguntando
+    # Se quitan las preguntas de orientación y la invitación (asesoría / valoración): el pedido de datos va al final, una vez
+    lineas = [l for l in respuesta.split('\n') if '?' not in l and not l.startswith(CIERRE_SUAVE[:25])
+              and not re.search(r'asesor[ií]a virtual gratuita|valoraci[oó]n con el dr', l, re.I)]
+    if not any('http' in l for l in lineas):   # «Aquí te dejo resultados 👇» sin las fotos no sirve
+        lineas = [l for l in lineas if not re.search(r'aqu[ií] te dejo', l, re.I)]
+    cuerpo = re.sub(r'\n{3,}', '\n\n', '\n'.join(lineas)).strip() or '¡Buena elección! 💙'
+    return cuerpo + '\n\n' + gancho_campana(pidio, hoy)
+
 _FX_CACHE = {'tasas': {}, 'hasta': 0.0}
 # (8-dic, Dr.) Pacientes de México preguntan «¿cuánto en pesos mexicanos?»: además de dólares, su moneda
 _MONEDAS = {'MXN': ('MX$', r'mexican|\bmxn\b|pesos? (de )?m[eé]xico'),
@@ -1586,7 +1648,7 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
     ultima = next((l for l in reversed(texto.strip().split('\n')) if l.strip()), '')
     orientando = '?' in ultima and not re.search(r'(duda|otra \*?pregunta|siguiente paso|agendar|te cuento)', ultima, re.I)
     # Respuesta a una duda: siempre cierra preguntando por más dudas y nombrando el siguiente paso
-    if hubo_bot and not ya_escogio and (forzar_cierre or not orientando) and not re.search(r'(Tu siguiente paso puede ser|nombre completo|te gustar[ií]a agendar|ya eres parte|'
+    if texto != 'agendar · elegir' and hubo_bot and not ya_escogio and (forzar_cierre or not orientando) and not re.search(r'(Tu siguiente paso puede ser|nombre completo|te gustar[ií]a agendar|ya eres parte|'
                                   r'<<<NOTIFY|me cuentas que te interesa|(asesora|coordinadora)[^\n]{0,50}ya tiene tus datos|urgencias|l[ií]nea de emergencia)', texto, re.I):
         lineas_t = texto.rstrip().split('\n')
         while lineas_t and (not lineas_t[-1].strip() or re.search(r'\?\s*\S{0,3}\s*$', lineas_t[-1])
@@ -4339,6 +4401,21 @@ class BrainCX:
             self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
             print(f"[CX] {sender_id}: otro tema (vendedor/proveedor) ya avisado — sin respuesta", flush=True)
             return ''
+        # ── FELICITACIÓN (13-dic, Dr.): «Feliz día doc», «feliz cumpleaños», «bendiciones» como primer mensaje no es una paciente
+        # preguntando: un gracias corto, sin la bienvenida larga del Centro de Atención (casos 7 y 8-dic).
+        _tf = _sin_tildes(re.sub(r'^\[[^\]]{1,80}\]:\s*', '', text or '').lower())
+        if _is_first_time and len(_tf) < 400 and re.search(r'feliz (dia|cumple\w*|navidad|ano|semana)|felicidades|felicitaciones|'
+                                                          r'bendicion\w*|dios (te|lo|le|los) bendiga|que (los )?deseos', _tf) \
+                and not _RE_CX_CAMPANA.search(_tf) and not re.search(r'\?|precio|cuanto|valoraci|cita', _tf):
+            reply = "¡Mil gracias por tu mensaje! 💙 Se lo hago llegar al Dr. Gio. Y si algún día quieres información de alguna cirugía, aquí estoy 😊"
+            print(f"[CX] FELICITACIÓN (primer mensaje) → gracias corto {sender_id}", flush=True)
+            self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
+            if send:
+                _client = self.instagram if canal.startswith('instagram') else self.whapi
+                try: _client.send_text(sender_id, reply)
+                except Exception as _e: print(f"[CX] felicitación send err: {_e}", flush=True)
+            self._save_message(sender_id, sender_name, reply, 'saliente', 'bot', canal=canal)
+            return reply
         # ── PACIENTE CONOCIDA (8-dic, Dr.): saludo por su nombre, aviso a su coordinadora y «déjame tu mensaje» ──
         if getattr(self, '_modo_apoyo', False) and not getattr(self, '_apoyo_cron', False):
             _r = self._paciente_conocida(sender_id, sender_name, text, history, canal, send)
@@ -5603,6 +5680,8 @@ class BrainCX:
             user_facing = "¡Gracias por escribirnos! 💙 Le paso tu mensaje a nuestro equipo y *te contactarán por aquí* muy pronto 😊"
         if user_facing and self._es_canal_instagram(canal):
             user_facing = ajustar_instagram(user_facing, tiktok=getattr(self, '_red', 'instagram') != 'instagram')
+            if not (notify and re.search(r'otro_tema|urgencia', notify, re.I)):
+                user_facing = aplicar_campana(user_facing, history, text)
         if user_facing and getattr(self, '_vino_audio', False):
             _np2 = _nombre_promo(sender_name or '')
             _perfil2 = (_np2[0].split()[0] if _np2 and _np2[0] else '').lower()

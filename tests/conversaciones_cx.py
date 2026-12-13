@@ -614,6 +614,53 @@ ESCENARIOS['fb_dm_senos'] = [
 ]
 
 
+# (13-dic-2026) CAMPAÑA «Comenta Yo»: viene del privado del comentario; al decir la cirugía → gancho de fin de año + datos
+_COMENT_YO = '[Comentó en una publicación de Instagram «[CAMPAÑA: Yo] Comenta la palabra Yo, revisaré tu perfil y te escribiré por mensaje directo para que hablemos sobre la cirugía que quieras realizarte 🫶🏻»]: Yooo'
+_PRIV_YO = 'Hola 😊 Gracias por comentar en mi reel. Cuéntame, ¿qué cirugía te gustaría hacerte?'
+_pide_datos = lambda r: re.search(r'nombre', r, re.I) and re.search(r'whatsapp', r, re.I) and re.search(r'ciudad', r, re.I)
+_una_pregunta = lambda r: r.count('?') <= 1
+for _n in ('ig_campana_lipo', 'ig_campana_abdomen', 'ig_campana_saludo', 'ig_campana_promo_pregunta'):
+    CANAL[_n] = 'instagram_cx'; CHATS[_n] = ('1529897497728498', '')
+    PREVIOS[_n] = [('entrante', _COMENT_YO), ('saliente', _PRIV_YO)]
+ESCENARIOS['ig_campana_lipo'] = [
+    ('Lipo', [('gancho de cupos de fin de año', lambda r: re.search(r'cupos de fin de año', r, re.I)), ('pide nombre, ciudad y WhatsApp', _pide_datos),
+              ('sin la bienvenida larga', lambda r: 'Centro de Atención' not in r), ('no pregunta de más', _una_pregunta)]),
+    ('Ana Ruiz, Barranquilla, 3109876543', [('crea el lead con su WhatsApp', _lead_ig('3109876543'))]),
+]
+ESCENARIOS['ig_campana_abdomen'] = [
+    ('Una abdominoplastia, tuve 2 hijos', [('gancho de cierre de año (sin cupos)', lambda r: re.search(r'cierre de año', r, re.I) and 'cupos' not in r.lower()),
+                                          ('pide nombre, ciudad y WhatsApp', _pide_datos), ('sin la bienvenida larga', lambda r: 'Centro de Atención' not in r)]),
+    ('Laura Pérez de Cartagena 3001234567', [('crea el lead con su WhatsApp', _lead_ig('3001234567'))]),
+]
+ESCENARIOS['ig_campana_saludo'] = [
+    ('Hola doc, siii', [('todavía no hay gancho: pregunta la cirugía', lambda r: 'cierre de año' not in r and 'fin de año' not in r)]),
+    ('Quiero levantar los senos', [('ahora sí el gancho y los datos', lambda r: re.search(r'cierre de año|fin de año', r, re.I) and _pide_datos(r))]),
+]
+ESCENARIOS['ig_campana_promo_pregunta'] = [
+    ('Lipo', [('pide los datos', _pide_datos)]),
+    ('Y cuánto vale?', [('responde el precio', lambda r: '$' in r), ('no repite el pedido de datos de campaña', lambda r: 'mi equipo te escribe para contarte todo' not in r)]),
+]
+
+# (13-dic-2026) Felicitación como primer mensaje: gracias corto, sin la bienvenida larga
+CANAL['ig_felicitacion'] = 'instagram_cx'; CHATS['ig_felicitacion'] = ('1529897497728498', '')
+ESCENARIOS['ig_felicitacion'] = [
+    ('Feliz dia doc!!', [('agradece', lambda r: re.search(r'gracias', r, re.I)), ('sin la bienvenida larga', lambda r: 'Centro de Atención' not in r)]),
+]
+# (13-dic-2026) «Perdón presencial» no es su nombre (caso 5-dic) y el texto interno «agendar · elegir» no se escapa (caso 10-dic)
+CANAL['ig_perdon'] = 'instagram_cx'; CHATS['ig_perdon'] = ('1529897497728498', '')
+ESCENARIOS['ig_perdon'] = [
+    ('Me interesa hacerme lipo transferencia', []),
+    ('Quisiera una cita virtualmente en Barranquilla', []),
+    ('Perdón presencial', [('no la llama «Perdón»', lambda r: not re.search(r'perd[oó]n\s*!', r, re.I) and not re.search(r',\s*Perd[oó]n', r))]),
+]
+CANAL['ig_sin_marcador'] = 'instagram_cx'; CHATS['ig_sin_marcador'] = ('1529897497728498', '')
+ESCENARIOS['ig_sin_marcador'] = [
+    ('Hola buenos días quisiera una cotización online', []),
+    ('Quiero hacerme una reducción de senos con levantamiento pero sin implante, y hace años tuve un accidente donde tengo cicatriz en el abdomen y quiero que me quiten eso', [
+        ('no se escapa el texto interno', lambda r: 'agendar · elegir' not in r)]),
+]
+
+
 def correr(nombre, turnos):
     FILAS.clear(); LEADS.clear()
     FILAS.extend(PREVIOS.get(nombre, []))
