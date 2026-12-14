@@ -564,7 +564,7 @@ Valores de referencia (SIEMPRE "desde"):
 • Abdominoplastia: desde $22.000.000
 • Lipoabdominoplastia: desde $25.000.000
 • Mamoplastia de aumento: desde $17.000.000
-• Pexia mamaria con implantes: desde $18.000.000
+• Pexia mamaria (con o sin implantes): desde $18.000.000
 • Mamoplastia de reducción: desde $20.000.000
 • Cambio de implantes (con o sin pexia): desde $20.000.000
 • Explantación mamaria: desde $22.000.000
