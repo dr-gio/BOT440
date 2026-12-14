@@ -5595,6 +5595,17 @@ class BrainCX:
             _i = user_facing.find('¿Tienes alguna otra *pregunta o duda*')
             _base = (user_facing[:_i] if _i >= 0 else user_facing).rstrip()
             _menu = SENOS_BIENVENIDA[SENOS_BIENVENIDA.index('¿Qué'):]
+            # (14-dic, caso Carolina Maestre) Preguntó el precio sin escoger todavía: se le dan los valores «desde» de cada una
+            # (antes salía solo el menú de asesoría/valoración, sin ningún valor)
+            from core.fichas_cx import pide_precio, PRECIOS_DESDE
+            if pide_precio(text) and not re.search(r'desde \*?\$', _base):
+                _lineas = [f"• {PRECIOS_DESDE[k][0][0].upper() + PRECIOS_DESDE[k][0][1:]}: {PRECIOS_DESDE[k][1].replace('un valor ', '')}"
+                           for k in ('mamoplastia_aumento', 'pexia', 'reduccion', 'cambio_implantes', 'explantacion')]
+                if _promo_on:
+                    _lineas[0] += " (y tenemos *10 cupos con precio especial* hasta el 31 de diciembre ✨)"
+                _base = ("¡Claro! 💙 El valor depende de la cirugía:\n" + "\n".join(_lineas) +
+                         "\n\nEl valor exacto depende de tu caso: tu *presupuesto personalizado* se entrega en tu "
+                         "*asesoría virtual gratuita* 💻 o en tu *valoración con el Dr. Gio* 👨‍⚕️")
             user_facing = (_base + "\n\n" + _menu).strip() if len(_base) > 15 else _menu
 
         _pendiente_blk = None
