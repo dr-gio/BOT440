@@ -1592,7 +1592,7 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
         respuesta = re.sub(r'^¡?excelente decisi[oó]n!?\s*💙?\s*', '', respuesta, flags=re.I).strip()
         respuesta = _RE_PROMESA.sub('', re.sub(r'\*\*([^*\n]+)\*\*', r'*\1*', respuesta))
         if not re.search(r'(asesora|coordinadora)[^\n]*orienta', respuesta, re.I):
-            respuesta = re.sub(r'[^.!\n]*\b(el )?dr\.? gio\b[^.!\n]*\b(defin|eval[uú]|confirm|determin|indic)\w*[^.!\n]*valoraci[oó]n[^.!\n]*[.!]?(\s*👨‍⚕️)?',
+            respuesta = re.sub(r'[^.!\n]*\b(el )?dr\.? gio\b(?:dr\.|[^.!\n])*?\b(defin|eval[uú]|confirm|determin|indic)\w*(?:dr\.|[^.!\n])*?valoraci[oó]n(?:\bdr\.|[^.!\n])*[.!]?(\s*👨‍⚕️)?',
                                ' En tu *asesoría virtual gratuita* nuestra *coordinadora de cirugía plástica* te orienta según tu caso, y el Dr. Gio lo confirma en tu valoración 👨‍⚕️',
                                respuesta, count=1, flags=re.I).replace('  ', ' ').strip()
         # Sigue preguntando sin dejar los datos: misma estructura de siempre (¿alguna duda? + siguiente paso)
@@ -1650,7 +1650,7 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
         bool(re.search(r'presencial[^?\n]{0,60}virtual[^?\n]{0,20}\?', texto, re.I))
     # Quién define el caso: la asesora orienta (gratis) y el Dr. confirma — nunca solo "el Dr. te evalúa"
     if not re.search(r'nombre completo|<<<NOTIFY', texto, re.I) and not re.search(r'asesor[ií]a virtual gratuita[^\n]*orienta|(asesora|coordinadora)[^\n]*orienta', texto, re.I):
-        texto = re.sub(r'[^.!\n]*\b(el )?dr\.? gio\b[^.!\n]*\b(defin|eval[uú]|confirm|determin|indic)\w*[^.!\n]*valoraci[oó]n[^.!\n]*[.!]?(\s*👨‍⚕️)?',
+        texto = re.sub(r'[^.!\n]*\b(el )?dr\.? gio\b(?:dr\.|[^.!\n])*?\b(defin|eval[uú]|confirm|determin|indic)\w*(?:dr\.|[^.!\n])*?valoraci[oó]n(?:\bdr\.|[^.!\n])*[.!]?(\s*👨‍⚕️)?',
                        ' En tu *asesoría virtual gratuita* nuestra *coordinadora de cirugía plástica* te orienta según tu caso, y el Dr. Gio lo confirma en tu valoración 👨‍⚕️',
                        texto, count=1, flags=re.I).replace('  ', ' ')
     forzar_cierre = False
@@ -1686,6 +1686,11 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
         if len(resto) > 40:
             m = re.search(r'\*([^*\n]{4,60})\*', resto)   # primer término en negrita = el procedimiento
             proc = m.group(1).strip() if m and not re.search(r'pregunta|duda|asesor|valoraci|dr\.? gio|contactar|equipo|mensaje|gracias', m.group(1), re.I) else None
+            # (13-dic) Solo si de verdad es una cirugía: «Me cuentas que te interesa la *más volumen*» no
+            if proc and not re.search(r'lipo|abdomin|mamo|mastopex|pexia|implante|aument|reducc|explant|glute|bbl|transfer|mommy|rino|'
+                                      r'blefar|parpad|papada|lifting|braquio|ginecom|otoplast|bichect|marcaci|cintura|senos|busto',
+                                      _sin_tildes(proc.lower())):
+                proc = None
         _clave_precio = None
         if proc and pide_precio(mensaje_paciente):
             from core.pasos_cx import clave_de
@@ -1976,11 +1981,14 @@ class BrainCX:
         if not self.sb_url or not self.sb_key:
             return False
         params = (f'contacto_telefono=eq.{urllib.parse.quote(sender_id)}&canal=eq.{urllib.parse.quote(canal)}'
-                  f'&direccion=eq.entrante&select=mensaje&order=created_at.desc&limit=1')
+                  f'&direccion=eq.entrante&select=mensaje&order=created_at.desc&limit=6')
         try:
             req = urllib.request.Request(f'{self.sb_url}/rest/v1/conversaciones_440?{params}', headers=self._sb_headers(), method='GET')
             with urllib.request.urlopen(req, timeout=6) as r:
                 filas = json.loads(r.read()) or []
+            # (13-dic, caso Fanny) Un adjunto que llega justo después ([MEDIA], foto, sticker) no cuenta como «otro mensaje»:
+            # el adjunto le cede la respuesta al texto, y si el texto también se la cedía al adjunto, nadie respondía.
+            filas = [f for f in filas if (f.get('mensaje') or '').strip() not in ('[MEDIA]', '[IMAGEN]', '[STICKER]')][:1]
             _guardado = (filas[0].get('mensaje') or '').strip() if filas else ''
             # (4-dic) si se corrigió la ortografía, en la base quedó lo que escribió la persona: se compara con ambos
             _validos = {(texto or '').strip(), (getattr(self, '_txt_original', None) or '').strip(),
