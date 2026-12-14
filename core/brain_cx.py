@@ -4857,11 +4857,20 @@ class BrainCX:
         if getattr(self, '_modo_apoyo', False):
             _coord = (getattr(self, '_coord_nombre', '') or '').strip()
             _quien = _coord or 'tu coordinadora'
+            # (14-dic, Dr.) Caso 310 384 9343: en MedFiles seguía «Sin nombre» y el bot le dijo que la coordinadora «ya tiene tus datos».
+            # Si MedFiles no tiene su nombre, no se afirma eso y se le pide solo el nombre (lo demás lo pide la coordinadora).
+            _nom_mf = (getattr(self, '_nombre_mf', '') or '').strip()
+            _sin_nombre = not _nom_mf or re.fullmatch(r'(?i)sin(\s*nombre)?', _nom_mf) is not None or not any(c.isalpha() for c in _nom_mf)
             paciente_ctx += (
                 "\n\n[SISTEMA — MODO APOYO: LA COORDINADORA YA ATIENDE A ESTA PACIENTE]\n"
-                f"{_coord or 'Su coordinadora de cirugía plástica'} ya está hablando con ella y tiene sus datos.\n"
-                "→ NO des bienvenida, NO muestres el menú de opciones (1 o 2), NO pidas nombre, correo ni ningún dato, "
-                "NO emitas <<<NOTIFY>>> ni invites a la asesoría o a la valoración.\n"
+                + (f"{_coord or 'Su coordinadora de cirugía plástica'} ya está hablando con ella, pero TODAVÍA NO TENEMOS SU NOMBRE.\n"
+                   "→ NUNCA digas que la coordinadora «ya tiene tus datos». Al final de tu respuesta pídele SOLO su nombre, en una frase "
+                   f"(ej.: «¿Me regalas tu nombre para pasárselo a {_quien}? 😊»). No pidas correo, ciudad ni otros datos.\n"
+                   "→ NO des bienvenida, NO muestres el menú de opciones (1 o 2), "
+                   if _sin_nombre else
+                   f"{_coord or 'Su coordinadora de cirugía plástica'} ya está hablando con ella y tiene sus datos.\n"
+                   "→ NO des bienvenida, NO muestres el menú de opciones (1 o 2), NO pidas nombre, correo ni ningún dato, ")
+                + "NO emitas <<<NOTIFY>>> ni invites a la asesoría o a la valoración.\n"
                 "→ Responde SOLO lo que pregunta, corto (2 a 4 frases), cálido y claro.\n"
                 + (f"→ Empieza con: «Le aviso a {_quien} para que te escriba 💙 Mientras tanto te cuento…» y luego responde.\n"
                    if getattr(self, '_apoyo_cron', False) else
