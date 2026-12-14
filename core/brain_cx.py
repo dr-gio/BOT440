@@ -149,7 +149,7 @@ def _quiere_cupo(texto):
     return bool(_RE_QUIERO_CUPO.search(_sin_tildes(re.sub(r'^\[[^\]]{1,80}\]:\s*', '', texto or ''))))
 
 
-_RE_OTRA_CX = re.compile(r'(quit|kit)\w*\s+(\w+\s+){0,2}\w*(sen|bust|pech|mama)|(\w*engo|son|estan)\s+(\w+\s+){0,2}(mu[iy]|demasiado|bastante)\s+grandes?\b|reduc|reduz|me quiten|quitarme|sin poner|no (quiero|me) (que me )?(pongan|aument)|sin aument|pexia|levant|caid|explant|retir|cambio de (implante|protesis)|abdomin|glute|bbl|ginecom|sin (implante|protesis)|realce|maxtopex|'
+_RE_OTRA_CX = re.compile(r'(quit|kit)\w*\s+(\w+\s+){0,3}\w*(sen|bust|pech|mama|implante|protesis)|(\w*engo|son|estan)\s+(\w+\s+){0,2}(mu[iy]|demasiado|bastante)\s+grandes?\b|reduc|reduz|sin poner|no (quiero|me) (que me )?(pongan|aument)|sin aument|pexia|levant|caid|explant|retir|cambio de (implante|protesis)|abdomin|glute|bbl|ginecom|sin (implante|protesis)|realce|maxtopex|'
                          r'blefar|papada|otoplast|rino|lifting|brazo')
 # (14-dic, caso Ana Zuleni) «para kitar seseno… lo tengo mui grande» = reducción, no aumento.
 # (12-dic, Dr.) Otra parte del cuerpo que no es lipo ni senos (caso oreja rota por arete): la persona vino por la pauta
@@ -2007,6 +2007,23 @@ class BrainCX:
         except Exception as e:
             print(f"[CX] check entrante nuevo error (sigue): {e}", flush=True)
             return False
+
+    @staticmethod
+    def _mensaje_previo_sin_respuesta(history):
+        """(14-dic, caso Claudia) El mensaje anterior de la paciente todavía no tiene respuesta (llegaron seguidos, p. ej. dos
+        audios): no se usa un atajo con texto fijo; responde la IA una sola vez con todo lo que dijo."""
+        return bool(history) and history[-1].get('role') == 'user'
+
+    def _llego_otro_mientras_espera(self, sender_id, canal, text, send, primera_vez):
+        """(14-dic, caso Claudia) Los atajos (menú de senos, promo) también esperan un momento: si la paciente manda otro
+        mensaje enseguida, se le deja la respuesta a ese (que ve toda la conversación). True = no responder este."""
+        if not send or primera_vez or getattr(self, '_apoyo_cron', False):
+            return False
+        time.sleep(_espera_fragmento(text))
+        if self._hay_entrante_mas_nuevo(sender_id, canal, text):
+            print(f"[CX] {sender_id}: atajo — llegó otro mensaje después de este, responde ese", flush=True)
+            return True
+        return False
 
     def _ultimo_saliente(self, sender_id, canal):
         """Último mensaje que le mandó el bot (para darle contexto a la transcripción de un audio)."""
@@ -4493,13 +4510,16 @@ class BrainCX:
         if not _is_first_time and _promo_on:
             _ult_b = next((m.get('content') for m in reversed(history or []) if m.get('role') == 'assistant'
                            and isinstance(m.get('content'), str)), '') or ''
-            _elec = _promo_eleccion(text) if any(q in _ult_b for q in _PROMO_PREGUNTAS) and '?' not in (text or '') else None
+            _elec = _promo_eleccion(text) if any(q in _ult_b for q in _PROMO_PREGUNTAS) and '?' not in (text or '') \
+                and not self._mensaje_previo_sin_respuesta(history) else None
             if _elec:
                 _proc_p = ' y '.join(_elec) if isinstance(_elec, list) else _elec
                 _cel = bool(getattr(self, '_es_lid', False) and not self._numero_lid(history, text)) \
                     or (self._es_canal_instagram(canal) and not self._tel_escrito(history, text))
                 print(f"[CX] PROMO 10 CUPOS eligió {_proc_p} → {sender_id} (se envía la imagen)", flush=True)
                 self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
+                if self._llego_otro_mientras_espera(sender_id, canal, text, send, False):
+                    return ''
                 reply = self._enviar_promo(sender_id, canal, "¡Excelente! ✨ Mira tu cupo con *precio especial* 👇",
                                            _promo_lista(_elec), self._promo_pedido_datos(_proc_p, _cel), send)
                 self._save_message(sender_id, sender_name, reply, 'saliente', 'bot', canal=canal)
@@ -4677,7 +4697,7 @@ class BrainCX:
             _senos_clave = _senos_eleccion(_tx_s.replace('cirugia de senos', ''))
             if not _senos_clave:
                 _senos_reply = SENOS_BIENVENIDA
-        elif not _is_first_time and '?' not in (text or ''):
+        elif not _is_first_time and '?' not in (text or '') and not self._mensaje_previo_sin_respuesta(history):
             _ult_s = next((m.get('content') for m in reversed(history or []) if m.get('role') == 'assistant'
                            and isinstance(m.get('content'), str)), '') or ''
             if _SENOS_PREGUNTA in _ult_s:
@@ -4693,6 +4713,8 @@ class BrainCX:
                 for m in (history or []) if m.get('role') == 'assistant' and isinstance(m.get('content'), str)):
             print(f"[CX] PAUTA SENOS → aumento + promo 10 cupos → {sender_id}", flush=True)
             self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
+            if self._llego_otro_mientras_espera(sender_id, canal, text, send, _is_first_time):
+                return ''
             _client = self.instagram if canal.startswith('instagram') else self.whapi
             if send:
                 try: _client.send_text(sender_id, _senos_reply)
@@ -4710,6 +4732,8 @@ class BrainCX:
         if _senos_reply:
             print(f"[CX] PAUTA SENOS → {sender_id}: {('eligió ' + _senos_clave) if _senos_clave else 'bienvenida'}", flush=True)
             self._save_message(sender_id, sender_name, text, 'entrante', 'paciente', canal=canal)
+            if self._llego_otro_mientras_espera(sender_id, canal, text, send, _is_first_time):
+                return ''
             _client = self.instagram if canal.startswith('instagram') else self.whapi
             _partes = [_senos_reply]
             # Fotos de resultados: apagadas por ahora en esta pauta (pedido del Dr., 11-nov). Para prenderlas: _SENOS_FOTOS = True

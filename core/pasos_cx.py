@@ -88,7 +88,10 @@ RECORDAR_DATOS = ("Cuando quieras, déjame tus datos para que *nuestra coordinad
 # Fotos de resultados (4-nov): se mandan cuando las pide; con la ficha se ofrecen en una línea
 RE_FOTOS = re.compile(r'\b(fotos?|fotitos|im[aá]genes|antes y despu[eé]s|casos reales|resultados reales|'
                       r'(ver|ense[ñn]ar|mostrar|muestr\w*|tienes?|tiene) (unos |algunos |los |sus |de )?(resultados|trabajos|casos))\b', re.I)
-RE_FOTOS_PROPIAS = re.compile(r'(te|les?) (env[ií]o|mando|paso|comparto|adjunto)|enviar(te|les)? (mis|unas|las)|mis fotos|\[(IMAGEN|MEDIA)\]', re.I)
+# (14-dic, caso paciente de México: «¿tiene que le tome una foto?», «¿cómo le tomo la foto?») = SUS fotos, no pide ver resultados
+RE_FOTOS_PROPIAS = re.compile(r'(te|les?) (env[ií]o|mando|paso|comparto|adjunto)|enviar(te|les)? (mis|unas|las)|mis fotos|\[(IMAGEN|MEDIA)\]|'
+                              r'\b(tom|sac)\w*\s+(\w+\s+){0,2}fotos?|\bfotos? (m[ií]as?|de mi|de mis)\b|'
+                              r'\bc[oó]mo (le |me |te |se )?(tomo|tomar|saco|sacar|mando|mandar|env[ií]o|enviar)\b', re.I)
 FOTOS_CON_FICHA = "📸 Aquí te dejo algunos *resultados reales* del Dr. Gio para que vayas viendo 👇"
 FINANCIACION_FINANMED = ("💳 Y si lo necesitas, puedes *financiar tu cirugía con Finanmed*: créditos de 24 a 72 meses "
                          "con cuota fija (sujetos a su estudio).")
