@@ -3174,9 +3174,21 @@ class BrainCX:
                 return re.sub(r'\D', '', m.group(1))
         return ''
 
-    def _fotos_resultados(self, clave, maximo=2):
-        """Fotos de resultados de MedFiles para ese procedimiento: [(titulo, enlace)]. [] si no hay o falla."""
+    @staticmethod
+    def _texto_reciente(history, text, n=4):
+        """Lo que la paciente escribió hace poco (este mensaje + sus últimos n), para afinar las fotos."""
+        prev = [m.get('content') for m in (history or [])[-2 * n:] if m.get('role') == 'user' and isinstance(m.get('content'), str)]
+        return ' · '.join(prev[-n:] + [text or ''])
+
+    def _fotos_resultados(self, clave, maximo=2, texto=''):
+        """Fotos de resultados de MedFiles para ese procedimiento: [(titulo, enlace)]. [] si no hay o falla.
+        (14-dic, caso Kamila) Pexia: si pidió SIN implantes, solo fotos de pexia sin implantes; si pidió CON, solo con."""
         patron = FOTO_PATRON.get(clave or '')
+        if clave == 'pexia' and texto:
+            if re.search(r'(?i)\bsin\s+(\w+\s+)?(implante|pr[oó]tesis|silicona)', texto):
+                patron = r'^\s*pexia.*sin implantes'
+            elif re.search(r'(?i)\bcon\s+(\w+\s+)?(implante|pr[oó]tesis|silicona)', texto):
+                patron = r'^\s*pexia.*con implantes'
         _, clave_mf = self._medfiles_cfg()
         if not patron or not clave_mf or not self.sb_url:
             return []
@@ -4752,7 +4764,7 @@ class BrainCX:
             _client = self.instagram if canal.startswith('instagram') else self.whapi
             _partes = [_senos_reply]
             # Fotos de resultados: apagadas por ahora en esta pauta (pedido del Dr., 11-nov). Para prenderlas: _SENOS_FOTOS = True
-            _fotos_s = self._fotos_resultados(_senos_clave) if (_senos_clave and _SENOS_FOTOS) else []
+            _fotos_s = self._fotos_resultados(_senos_clave, texto=self._texto_reciente(history, text)) if (_senos_clave and _SENOS_FOTOS) else []
             if _senos_clave:
                 _partes.append(CIERRE_DUDAS)
             if send:
@@ -5710,7 +5722,7 @@ class BrainCX:
         _fotos = []
         _mf = re.search(r'<<<FOTOS:([a-z_]+)>>>', user_facing or '')
         if _mf:
-            _fotos = self._fotos_resultados(_mf.group(1))
+            _fotos = self._fotos_resultados(_mf.group(1), texto=self._texto_reciente(history, text))
             from core.pasos_cx import sin_fotos, FOTOS_CON_FICHA
             if _fotos:
                 user_facing = user_facing.replace(_mf.group(0), '<<<PARTE>>>' if send else
