@@ -4702,8 +4702,23 @@ class BrainCX:
                            and isinstance(m.get('content'), str)), '') or ''
             if _SENOS_PREGUNTA in _ult_s:
                 _senos_clave = _senos_eleccion(text)
+        # (14-dic, Dr., caso Carolina Maestre) Pregunta el precio sin haber escogido cuál: primero se le pregunta cuál cirugía
+        # (texto fijo, sin pasar por la IA, que a veces daba todos los valores o el de otra cirugía)
+        if not _is_first_time and not _senos_clave and not _senos_reply and _senos_de_historial(history) == '':
+            from core.fichas_cx import pide_precio as _pp0
+            from core.pasos_cx import clave_de as _cd0
+            if _pp0(text) and not _cd0(text) and not re.search(r'(^|\D)[1-5](\D|$)', _tx_s):
+                _senos_reply = ("¡Claro! 💙 El valor depende de la cirugía. Cuéntame cuál te interesa y te digo desde cuánto 😊\n\n"
+                                + SENOS_BIENVENIDA[SENOS_BIENVENIDA.index('¿Qué'):])
         if _senos_clave and not _senos_reply:
             _senos_reply = SENOS_EXPERTO[_senos_clave][1]
+            # (14-dic, Dr.) Si antes preguntó el precio, al escoger se le da el valor «desde» de esa cirugía
+            # (el aumento con la promo vigente ya lleva su imagen con el precio especial)
+            from core.fichas_cx import pide_precio as _pp, bloque_precio as _bp
+            _pidio_precio = _pp(text) or any(_pp(m.get('content') or '') for m in (history or [])[-4:]
+                                             if m.get('role') == 'user' and isinstance(m.get('content'), str))
+            if _pidio_precio and not (_senos_clave == 'mamoplastia_aumento' and _promo_on) and _bp([_senos_clave]):
+                _senos_reply = _bp([_senos_clave]) + '\n\n' + _senos_reply
             if _is_first_time:   # ya dijo cuál en el primer mensaje: presentación del Dr. + su técnica
                 _senos_reply = SENOS_BIENVENIDA.split('\n\n')[0] + '\n\n' + _senos_reply
         # 4-dic (Dr.): en la pauta de senos escoge *aumento* y la promo está vigente → después de la explicación del Dr.,
@@ -5595,17 +5610,11 @@ class BrainCX:
             _i = user_facing.find('¿Tienes alguna otra *pregunta o duda*')
             _base = (user_facing[:_i] if _i >= 0 else user_facing).rstrip()
             _menu = SENOS_BIENVENIDA[SENOS_BIENVENIDA.index('¿Qué'):]
-            # (14-dic, caso Carolina Maestre) Preguntó el precio sin escoger todavía: se le dan los valores «desde» de cada una
-            # (antes salía solo el menú de asesoría/valoración, sin ningún valor)
-            from core.fichas_cx import pide_precio, PRECIOS_DESDE
+            # (14-dic, Dr., caso Carolina Maestre) Preguntó el precio sin escoger todavía: primero se le pregunta CUÁL cirugía;
+            # al escoger, se le da el valor «desde» de esa (ver PAUTA SENOS). Antes salía el menú de asesoría/valoración sin valor.
+            from core.fichas_cx import pide_precio
             if pide_precio(text) and not re.search(r'desde \*?\$', _base):
-                _lineas = [f"• {PRECIOS_DESDE[k][0][0].upper() + PRECIOS_DESDE[k][0][1:]}: {PRECIOS_DESDE[k][1].replace('un valor ', '')}"
-                           for k in ('mamoplastia_aumento', 'pexia', 'reduccion', 'cambio_implantes', 'explantacion')]
-                if _promo_on:
-                    _lineas[0] += " (y tenemos *10 cupos con precio especial* hasta el 31 de diciembre ✨)"
-                _base = ("¡Claro! 💙 El valor depende de la cirugía:\n" + "\n".join(_lineas) +
-                         "\n\nEl valor exacto depende de tu caso: tu *presupuesto personalizado* se entrega en tu "
-                         "*asesoría virtual gratuita* 💻 o en tu *valoración con el Dr. Gio* 👨‍⚕️")
+                _base = "¡Claro! 💙 El valor depende de la cirugía. Cuéntame cuál te interesa y te digo desde cuánto 😊"
             user_facing = (_base + "\n\n" + _menu).strip() if len(_base) > 15 else _menu
 
         _pendiente_blk = None
