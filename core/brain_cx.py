@@ -1710,6 +1710,15 @@ def ajustar_respuesta_cx(texto, history, mensaje_paciente, pedir_celular=False):
     return re.sub(r'\n{3,}(?!<<<PARTE)', '\n\n', texto).strip()
 
 
+
+def _quitar_suplantacion(texto):
+    """(14-dic-2026) Quita el párrafo donde el bot se presenta como persona del equipo («¡Hola, Eva! 💛 Soy Paula García, coordinadora…»)."""
+    if not texto or not re.search(r"(?i)\bsoy\s+(?:paula|amalfi|lucero)\b", texto):
+        return texto
+    t = '\n'.join(ln for ln in texto.split('\n') if not re.search(r"(?i)\bsoy\s+(?:paula|amalfi|lucero)\b", ln))
+    t = re.sub(r'\n{3,}', '\n\n', t).strip()
+    return t or texto
+
 class BrainCX:
     def __init__(self):
         # WhApi: usa WHAPI_TOKEN_CX si está seteado, si no cae en WHAPI_TOKEN.
@@ -4871,6 +4880,9 @@ class BrainCX:
                    f"{_coord or 'Su coordinadora de cirugía plástica'} ya está hablando con ella y tiene sus datos.\n"
                    "→ NO des bienvenida, NO muestres el menú de opciones (1 o 2), NO pidas nombre, correo ni ningún dato, ")
                 + "NO emitas <<<NOTIFY>>> ni invites a la asesoría o a la valoración.\n"
+                f"→ Tú eres el asistente virtual, NO eres {_coord or 'la coordinadora'}: nunca escribas «Soy {_coord or 'Paula'}», "
+                "no hables en primera persona como ella ni repitas sus mensajes. Si la paciente le está respondiendo a ella "
+                f"(un «sí», una hora, un dato que ella le pidió), dile que {_quien} lo recibe y le escribe.\n"
                 "→ Responde SOLO lo que pregunta, corto (2 a 4 frases), cálido y claro.\n"
                 + (f"→ Empieza con: «Le aviso a {_quien} para que te escriba 💙 Mientras tanto te cuento…» y luego responde.\n"
                    if getattr(self, '_apoyo_cron', False) else
@@ -5445,6 +5457,9 @@ class BrainCX:
         user_facing = re.sub(r'<<<SLOTS>>>.*?<<<END_SLOTS>>>', '', user_facing, flags=re.DOTALL)
         user_facing = re.sub(r'<<<PENDIENTE>>>.*?<<<END_PENDIENTE>>>', '', user_facing, flags=re.DOTALL)
         user_facing = re.sub(r'\n{3,}', '\n\n', user_facing).strip()
+        # (14-dic, Dr., caso Eva Fragozo) El bot NUNCA se presenta como una persona del equipo («Soy Paula García, coordinadora…»).
+        # Si la IA lo escribió (copiando lo último que le mandó la coordinadora), se quita esa presentación.
+        user_facing = _quitar_suplantacion(user_facing)
         _en = False   # el guion se arma en español; si la persona escribe en inglés se traduce al final (misma estructura)
         _ingles = getattr(self, '_idioma', 'es') == 'en'
         # Número oculto por WhatsApp (LID) y aún no lo sabemos: el pedido de datos también pide el celular
