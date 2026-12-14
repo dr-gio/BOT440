@@ -149,8 +149,9 @@ def _quiere_cupo(texto):
     return bool(_RE_QUIERO_CUPO.search(_sin_tildes(re.sub(r'^\[[^\]]{1,80}\]:\s*', '', texto or ''))))
 
 
-_RE_OTRA_CX = re.compile(r'reduc|reduz|me quiten|quitarme|sin poner|no (quiero|me) (que me )?(pongan|aument)|sin aument|pexia|levant|caid|explant|retir|cambio de (implante|protesis)|abdomin|glute|bbl|ginecom|sin (implante|protesis)|realce|maxtopex|'
+_RE_OTRA_CX = re.compile(r'(quit|kit)\w*\s+(\w+\s+){0,2}\w*(sen|bust|pech|mama)|(\w*engo|son|estan)\s+(\w+\s+){0,2}(mu[iy]|demasiado|bastante)\s+grandes?\b|reduc|reduz|me quiten|quitarme|sin poner|no (quiero|me) (que me )?(pongan|aument)|sin aument|pexia|levant|caid|explant|retir|cambio de (implante|protesis)|abdomin|glute|bbl|ginecom|sin (implante|protesis)|realce|maxtopex|'
                          r'blefar|papada|otoplast|rino|lifting|brazo')
+# (14-dic, caso Ana Zuleni) «para kitar seseno… lo tengo mui grande» = reducción, no aumento.
 # (12-dic, Dr.) Otra parte del cuerpo que no es lipo ni senos (caso oreja rota por arete): la persona vino por la pauta
 # pero pregunta por otra cosa → se suelta la promo y se le responde lo suyo. Solo cuenta si NO habla también de lipo/senos.
 _RE_OTRA_ZONA = re.compile(r'oreja|lobulo|arete|nariz|parpado|\bojos\b|ojeras|bolsas (de los|debajo)|labios?\b|cicatri|lunar|verruga|quiste|lipoma|'
